@@ -3,6 +3,7 @@
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Locked out of SSH after hardening `sshd_config` | Bad config pushed before verifying a new session | Never close your existing session until a *new* `ssh` connection succeeds. If locked out, physical access + keyboard is the recovery path. |
+| `sudo: command not found` over SSH on the lab machine | A root password was set during the Debian install, so `sudo` wasn't installed | `su -`, then `apt install -y sudo && usermod -aG sudo <user>`, then log out and back in. Details in `phases/02-install-debian.md`. |
 | `dd` wiped the wrong disk | Wrong device picked for the install USB | Always run `lsblk` immediately before `dd` and triple-check the target device name. |
 | Machine sleeps/suspends when the lid is closed | Lid-suspend not disabled, or a sleep target isn't masked | Re-check `phases/03-post-install-hardening.md` — `logind.conf` `HandleLidSwitch=ignore` and `systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target`. |
 | Can't reach the lab except on the home LAN | Tailscale not installed/authed on a device, or MagicDNS off | `tailscale status` on both ends; confirm MagicDNS is enabled in the Tailscale admin console. |

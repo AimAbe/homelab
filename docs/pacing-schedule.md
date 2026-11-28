@@ -6,7 +6,7 @@ Kubernetes.** Spend real time operating the Compose stack before touching k3s.
 
 | Weekend | Focus | Milestone |
 |---|---|---|
-| 1 | Phase 0–2: backup/prep, BIOS settings, Debian 12 install | Machine boots headless, SSH reachable on the LAN |
+| 1 | Phase 0–2: backup/prep, BIOS settings, Debian 13 install | Machine boots headless, SSH reachable on the LAN |
 | 2 | Phase 3–4: updates/toolkit/hardening basics, SSH keys + sshd hardening | Password auth disabled, key-only login working |
 | 3 | Phase 5–6: Tailscale on lab + laptop + phone, UFW firewall | **Get off home Wi-Fi and `ssh homelab` over Tailscale** |
 | 4 | Phase 7: Docker + Compose install, directory layout, free practice (`docker run`, images, volumes, networks) | Comfortable with basic Docker commands before stacking anything on top |

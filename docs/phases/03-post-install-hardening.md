@@ -8,6 +8,8 @@ drift out of date.
 ## Prerequisites
 
 - Phase 2 done, SSH access working (password auth for now)
+- `sudo whoami` prints `root` over SSH — if `sudo` is missing, see phase 2's
+  Troubleshooting section
 
 ## Steps
 

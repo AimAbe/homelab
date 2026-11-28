@@ -16,7 +16,7 @@ Get the physical materials and safety nets in place before touching the T480's d
 ## Steps
 
 1. Back up anything currently on the T480 you care about — it will be wiped.
-2. Download the Debian 12 "netinst" or full installer ISO from
+2. Download the Debian 13 "netinst" or full installer ISO from
    https://www.debian.org/distrib/ (verify the checksum/signature against the page).
 3. Identify the USB stick's device name **before** writing anything:
    ```

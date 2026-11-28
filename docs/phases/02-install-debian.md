@@ -1,8 +1,8 @@
-# Phase 2 — Install Debian 12
+# Phase 2 — Install Debian 13
 
 ## Goal
 
-A minimal, headless Debian 12 install with SSH access and no desktop environment.
+A minimal, headless Debian 13 install with SSH access and no desktop environment.
 
 ## Prerequisites
 
@@ -22,16 +22,21 @@ A minimal, headless Debian 12 install with SSH access and no desktop environment
 5. **Software selection screen**: uncheck every desktop environment. Check only:
    - SSH server
    - standard system utilities
-6. Create your user account and set a strong password (SSH key-only login comes in
+6. **Root password screen: leave both fields blank.** With no root password, the
+   installer disables root login, installs `sudo`, and adds your user to the `sudo`
+   group, which every later phase depends on. If you set one, `sudo` is never
+   installed (see Troubleshooting below).
+7. Create your user account and set a strong password (SSH key-only login comes in
    phase 4 — password auth is still the only option until then).
-7. Install the GRUB bootloader to the primary disk.
-8. Reboot, remove the USB.
+8. Install the GRUB bootloader to the primary disk.
+9. Reboot, remove the USB.
 
 ## Verification
 
 - Machine boots to a text login prompt, no GUI.
 - From another machine on the same LAN: `ssh <user>@<lab-ip>` logs in (find the IP via
   the router's DHCP client list, or `ip a` on the lab machine directly).
+- Over that SSH session, `sudo whoami` prints `root`.
 
 ## Troubleshooting
 
@@ -42,3 +47,15 @@ A minimal, headless Debian 12 install with SSH access and no desktop environment
 - **Can't SSH in**: confirm `openssh-server` was actually selected in software
   selection; `sudo systemctl status ssh` on the machine directly if you still have
   physical access.
+- **`sudo: command not found`** (or `<user> is not in the sudoers file`): a root
+  password was set at the installer's root-password screen, so `sudo` wasn't installed
+  and your user wasn't granted it. Fix it over SSH without reinstalling:
+  ```
+  su -                          # root password from the installer; the "-" puts /usr/sbin on PATH
+  apt update && apt install -y sudo
+  usermod -aG sudo <user>
+  exit
+  ```
+  Then log out of SSH completely and reconnect (group changes only apply to new
+  logins), and confirm `sudo whoami` prints `root`. Optionally lock the now-unneeded
+  root password with `sudo passwd -l root`.

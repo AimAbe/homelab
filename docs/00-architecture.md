@@ -13,7 +13,7 @@
 
 | Area | Choice | Rationale |
 |---|---|---|
-| Base OS | Debian 12 (minimal, no desktop) | Stable, headless-friendly, keeps the lab separate from the Omarchy workstation |
+| Base OS | Debian 13 (minimal, no desktop) | Stable, headless-friendly, keeps the lab separate from the Omarchy workstation |
 | Remote access | Tailscale + SSH (keys only) | No port forwarding, nothing exposed to the open internet |
 | Containers | Docker + Docker Compose | Foundation for nearly all workloads |
 | Reverse proxy | Traefik | Docker-label-based service discovery — deliberately chosen over the simpler Caddy for the extra Docker practice it gives (reading/writing Compose labels, shared networks, live service discovery) |
@@ -36,7 +36,7 @@
 ```
                           ┌─────────────────────────────┐
   Omarchy laptop  ───┐    │        ThinkPad T480          │
-  Phone            ──┼──► │  (Debian 12, headless)        │
+  Phone            ──┼──► │  (Debian 13, headless)        │
   (via Tailscale)    │    │                                │
                       │    │  Tailscale (tailscale0) ◄──── only interface UFW trusts widely
                       │    │       │                        │

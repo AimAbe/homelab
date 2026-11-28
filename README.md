@@ -30,7 +30,7 @@ and rationale. Short version:
 
 | Layer | Choice |
 |---|---|
-| Base OS | Debian 12, minimal, no desktop |
+| Base OS | Debian 13, minimal, no desktop |
 | Remote access | Tailscale + SSH (keys only) |
 | Containers | Docker + Docker Compose |
 | Reverse proxy | Traefik |
