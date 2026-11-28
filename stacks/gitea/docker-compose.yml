@@ -29,8 +29,8 @@ services:
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     ports:
-      - "3001:3000"
-      - "2222:22"   # Gitea's own SSH port for git clones, kept off the host's :22
+      - "${TS_IP:-127.0.0.1}:3001:3000"
+      - "${TS_IP:-127.0.0.1}:2222:22"   # Gitea's own SSH port for git clones, kept off the host's :22
     networks:
       - gitea
       - proxy

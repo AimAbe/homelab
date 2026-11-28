@@ -12,7 +12,7 @@ the directory structure this whole repo's `stacks/` assume.
 ## Steps
 
 1. Install Docker from the official repository (per current Docker docs — commands
-   below match Debian 12 as of this writing, double-check
+   below match Debian 13 as of this writing, double-check
    https://docs.docker.com/engine/install/debian/ for changes):
    ```
    sudo install -m 0755 -d /etc/apt/keyrings
@@ -45,16 +45,51 @@ the directory structure this whole repo's `stacks/` assume.
    ```
    Clean up when done (`docker volume rm test-vol`, `docker network rm test-net`).
 
+5. **Docker bypasses UFW — bind published ports to the Tailscale IP.** Docker writes
+   its own iptables rules for published ports, and they're evaluated before UFW's. So
+   `ports: - "3000:3000"` is reachable from the whole LAN even though phase 6 only
+   allows SSH from it. Every stack in this repo therefore publishes ports as
+   `"${TS_IP:-127.0.0.1}:3000:3000"`: bound to the Tailscale address when `TS_IP` is
+   set, and to localhost only (safe default) when it isn't. Set it once for your shell:
+   ```
+   echo 'export TS_IP=$(tailscale ip -4)' >> ~/.bashrc
+   source ~/.bashrc
+   echo $TS_IP    # should print your 100.x.y.z address
+   ```
+   Docker Compose picks `TS_IP` up from the environment (or from a `.env` file next
+   to a stack's `docker-compose.yml`). Follow the same pattern for any port you add
+   yourself — never publish a bare `"PORT:PORT"`.
+
+   Quick demo of the problem and the fix:
+   ```
+   docker run -d --rm --name bypass-test -p 8888:80 nginx:alpine
+   # from the laptop on the LAN: curl http://<lab-lan-ip>:8888  → works (bad!)
+   docker stop bypass-test
+   docker run -d --rm --name bypass-test -p "$TS_IP:8888:80" nginx:alpine
+   # curl http://<lab-lan-ip>:8888  → connection refused
+   # curl http://homelab:8888       → works over Tailscale
+   docker stop bypass-test
+   ```
+
 ## Verification
 
 - `docker compose version` and `docker ps` both run without `sudo`.
 - `docker run --rm hello-world` prints the confirmation message.
 - `~/homelab/` has the expected subdirectories.
+- `echo $TS_IP` prints the lab's Tailscale address in a fresh SSH session.
+- `sudo ss -tlnp | grep docker-proxy` never shows `0.0.0.0` or `[::]` for a stack
+  port (only `100.x.y.z` or `127.0.0.1`).
 
 ## Troubleshooting
 
 - **`docker: permission denied`**: the group membership hasn't taken effect yet in your
   current shell — log out/in, or `newgrp docker` for the current session.
+- **A container port is reachable from the LAN despite UFW**: it was published
+  without a bind address — see step 5. `ufw status` won't show it; check
+  `sudo ss -tlnp` instead.
+- **Container fails to start with `cannot assign requested address`**: `TS_IP` points
+  at an address the host doesn't have (Tailscale down or IP changed) — check
+  `tailscale ip -4` and `echo $TS_IP`.
 - **`docker compose` not found**: confirms the plugin package
   (`docker-compose-plugin`) — the old standalone `docker-compose` (with a hyphen) binary
   is a different, older tool; this repo uses the `docker compose` (space) plugin syntax

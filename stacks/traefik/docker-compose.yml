@@ -22,8 +22,8 @@ services:
       - "--api.insecure=true"   # dashboard on :8080, fine on a Tailscale-only lab;
                                  # revisit if this ever needed to be internet-facing
     ports:
-      - "80:80"
-      - "8080:8080"   # Traefik's own dashboard
+      - "${TS_IP:-127.0.0.1}:80:80"
+      - "${TS_IP:-127.0.0.1}:8080:8080"   # Traefik's own dashboard
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
