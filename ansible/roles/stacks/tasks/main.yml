@@ -44,6 +44,10 @@
     project_src: "{{ homelab_dir }}/{{ item.dir | default(item.name) }}"
     state: present
     remove_orphans: true
+  # Stacks publish ports on ${TS_IP:-127.0.0.1} (phase 7: Docker bypasses UFW).
+  # Ansible's shell doesn't load /etc/environment reliably, so pass it explicitly.
+  environment:
+    TS_IP: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
   loop: "{{ homelab_stacks }}"
   loop_control:
     label: "{{ item.name }}"

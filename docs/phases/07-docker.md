@@ -50,15 +50,24 @@ the directory structure this whole repo's `stacks/` assume.
    `ports: - "3000:3000"` is reachable from the whole LAN even though phase 6 only
    allows SSH from it. Every stack in this repo therefore publishes ports as
    `"${TS_IP:-127.0.0.1}:3000:3000"`: bound to the Tailscale address when `TS_IP` is
-   set, and to localhost only (safe default) when it isn't. Set it once for your shell:
+   set, and to localhost only (safe default) when it isn't. Set it system-wide in
+   `/etc/environment`, which PAM loads for every login, including one-off
+   `ssh homelab 'docker compose ...'` commands (`~/.bashrc` would not work for those:
+   Debian's version exits early in non-interactive shells):
    ```
-   echo 'export TS_IP=$(tailscale ip -4)' >> ~/.bashrc
-   source ~/.bashrc
-   echo $TS_IP    # should print your 100.x.y.z address
+   echo "TS_IP=$(tailscale ip -4)" | sudo tee -a /etc/environment
+   exit                 # reconnect so the new login picks it up
    ```
-   Docker Compose picks `TS_IP` up from the environment (or from a `.env` file next
-   to a stack's `docker-compose.yml`). Follow the same pattern for any port you add
-   yourself — never publish a bare `"PORT:PORT"`.
+   Then, after `ssh homelab`:
+   ```
+   echo $TS_IP                  # should print your 100.x.y.z address
+   ssh homelab 'echo $TS_IP'    # from the laptop: same address, non-interactive
+   ```
+   A device's Tailscale IP is stable, so a fixed value is fine. Docker Compose reads
+   `TS_IP` from the environment (or from a `.env` file next to a stack's
+   `docker-compose.yml`). Use the same pattern for any port you add yourself and never
+   publish a bare `"PORT:PORT"`. (AdGuard's DNS port 53 in phase 15 is the one
+   deliberate exception: LAN devices are meant to reach it.)
 
    Quick demo of the problem and the fix:
    ```
@@ -76,7 +85,7 @@ the directory structure this whole repo's `stacks/` assume.
 - `docker compose version` and `docker ps` both run without `sudo`.
 - `docker run --rm hello-world` prints the confirmation message.
 - `~/homelab/` has the expected subdirectories.
-- `echo $TS_IP` prints the lab's Tailscale address in a fresh SSH session.
+- `ssh homelab 'echo $TS_IP'` (from the laptop) prints the lab's Tailscale address.
 - `sudo ss -tlnp | grep docker-proxy` never shows `0.0.0.0` or `[::]` for a stack
   port (only `100.x.y.z` or `127.0.0.1`).
 

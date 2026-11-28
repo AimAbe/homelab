@@ -17,7 +17,7 @@ network-wide ad and tracker blocking.
    ```
    sudo ss -tulpn | grep ':53 '
    ```
-   A minimal Debian 12 install normally has nothing there. If `systemd-resolved` shows
+   A minimal Debian 13 install normally has nothing there. If `systemd-resolved` shows
    up, set `DNSStubListener=no` in `/etc/systemd/resolved.conf` and restart it.
 2. Copy and start the stack:
    ```
