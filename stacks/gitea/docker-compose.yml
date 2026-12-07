@@ -21,12 +21,18 @@ services:
     environment:
       - USER_UID=1000
       - USER_GID=1000
-      - GITEA__server__DOMAIN=gitea.homelab
-      - GITEA__server__SSH_DOMAIN=gitea.homelab
-      - GITEA__server__ROOT_URL=http://gitea.homelab/
+      # homelab:3001 resolves via Tailscale MagicDNS on every device (phone
+      # included); gitea.homelab only works where phase 11's hosts entry exists.
+      # ROOT_URL drives redirects and the clone URLs Gitea shows, so it must be
+      # an address every client can reach. Override with GITEA_ROOT_URL if needed.
+      - GITEA__server__DOMAIN=homelab
+      - GITEA__server__SSH_DOMAIN=homelab
+      - GITEA__server__SSH_PORT=2222
+      - GITEA__server__ROOT_URL=${GITEA_ROOT_URL:-http://homelab:3001/}
     volumes:
       - gitea-data:/data
-      - /etc/timezone:/etc/timezone:ro
+      # No /etc/timezone mount: Debian 13 doesn't ship that file, and Docker would
+      # create an empty directory at that path on the host. localtime is enough.
       - /etc/localtime:/etc/localtime:ro
     ports:
       - "${TS_IP:-127.0.0.1}:3001:3000"
