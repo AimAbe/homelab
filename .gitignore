@@ -14,6 +14,12 @@ stacks/paperless/export/
 stacks/paperless/consume/
 stacks/paperless/pgdata/
 stacks/paperless/redisdata/
+stacks/romm/mysql/
+stacks/romm/db-dump/
+stacks/romm/assets/
+stacks/romm/config/
+stacks/romm/resources/
+stacks/romm/redis-data/
 
 # Ansible
 ansible/*.retry

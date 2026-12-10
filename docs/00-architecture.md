@@ -28,6 +28,7 @@
 | Alerting | Alertmanager → alertmanager-ntfy → ntfy | Standard Prometheus alerting path; ntfy is self-hosted, no account, works over Tailscale; each alert links to a runbook |
 | Update notices | Diun (over Renovate, for now) | Notify-only keeps updates deliberate; Renovate PRs are the upgrade once Gitea Actions CI exists |
 | Documents | Paperless-ngx | OCR + full-text search for household paperwork; trimmed (no Tika/Gotenberg) for 16 GB RAM |
+| Game library | RomM | Scans a folder-per-console ROM library, adds box art and metadata, plays older systems in the browser, and keeps saves on the lab; a second database-backed app after Paperless |
 | Config management | Ansible | Agentless (just SSH), readable YAML, the most common IaC tool for configuring hosts |
 | Docker API access | docker-socket-proxy for read-mostly tools | Homepage/Diun only get the API calls they need, instead of full root-equivalent access via `docker.sock` |
 
@@ -77,6 +78,7 @@
   ntfy/         → stacks/ntfy/docker-compose.yml
   diun/         → stacks/diun/docker-compose.yml
   paperless/    → stacks/paperless/docker-compose.yml
+  romm/         → stacks/romm/docker-compose.yml
   obsidian/     → vault clone (see phase 09)
 ```
 

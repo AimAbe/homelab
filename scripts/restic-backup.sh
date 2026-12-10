@@ -15,6 +15,14 @@ if [ -f "$HOME/homelab/paperless/docker-compose.yml" ]; then
     exec -T webserver document_exporter ../export
 fi
 
+# RomM (phase 21): same idea — dump MariaDB to a file, back up the dump, not the
+# live database folder.
+if [ -f "$HOME/homelab/romm/docker-compose.yml" ]; then
+  docker compose -f "$HOME/homelab/romm/docker-compose.yml" \
+    exec -T romm-db sh -c \
+    'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm > /dump/romm.sql'
+fi
+
 # What to back up: bind-mounted config/data under ~/homelab, plus the Obsidian
 # vault clone. Prometheus's own TSDB is excluded — it's high-churn and fully
 # regenerable by just re-scraping, not worth the backup size/time.
@@ -31,6 +39,9 @@ BACKUP_PATHS=(
   "$HOME/homelab/ntfy"
   "$HOME/homelab/diun"
   "$HOME/homelab/paperless"
+  # Phase 21. The ROMs themselves live on the media drive and aren't backed up,
+  # same as Jellyfin's media.
+  "$HOME/homelab/romm"
 )
 
 EXISTING_PATHS=()
@@ -44,6 +55,9 @@ EXCLUDES=(
   --exclude "*/paperless/pgdata"     # covered by the export above
   --exclude "*/paperless/redisdata"  # queue only, regenerable
   --exclude "*/ntfy/cache"           # message cache, regenerable
+  --exclude "*/romm/mysql"           # covered by the dump above
+  --exclude "*/romm/resources"       # box art, re-downloaded by a rescan
+  --exclude "*/romm/redis-data"      # task cache, regenerable
 )
 
 restic backup "${EXISTING_PATHS[@]}" "${EXCLUDES[@]}"

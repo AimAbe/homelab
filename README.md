@@ -20,6 +20,7 @@ each phase) so it doubles as a record of what's actually running on the machine.
 - Internal DNS + ad blocking (AdGuard Home) and a start page (Homepage)
 - Alerting to my phone (Alertmanager + ntfy) and image update notices (Diun)
 - A searchable document archive (Paperless-ngx)
+- An organized game ROM library with in-browser play (RomM)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -43,13 +44,14 @@ and rationale. Short version:
 | Alerting | Prometheus rules → Alertmanager → ntfy (phone), with runbooks |
 | Update notices | Diun → ntfy |
 | Documents | Paperless-ngx |
+| Game library | RomM |
 | Config management | Ansible (`ansible/`) |
 | Kubernetes | k3s (after a month+ of Compose-only operation) |
 
 ## How to use this repo
 
 1. Work through `docs/phases/` in the order given by the pacing schedule (phases
-   15–20 were added later, so they come *before* k3s even though they're numbered
+   15–21 were added later, so they come *before* k3s even though they're numbered
    after it). Each phase is Goal → Prerequisites → Steps → Verification →
    Troubleshooting.
 2. Follow the suggested cadence in [`docs/pacing-schedule.md`](docs/pacing-schedule.md)

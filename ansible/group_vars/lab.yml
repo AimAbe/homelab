@@ -56,3 +56,5 @@ homelab_stacks:
     secrets: [.env]
   - name: paperless
     secrets: [.env]
+  - name: romm
+    secrets: [.env]

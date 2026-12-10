@@ -1,0 +1,66 @@
+version: "3.8"
+
+# RomM — scans, organizes and enriches a ROM library (box art, descriptions, hashes),
+# and plays many systems in the browser via EmulatorJS.
+# See docs/phases/21-romm.md.
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+  romm:
+    name: romm
+
+services:
+  romm-db:
+    # Pinned to a major version: don't blindly bump this when Diun reports a new one.
+    image: docker.io/library/mariadb:11
+    container_name: romm-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ROMM_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm-user
+      MARIADB_PASSWORD: ${ROMM_DB_PASSWORD}
+    volumes:
+      - ./mysql:/var/lib/mysql
+      - ./db-dump:/dump          # mariadb-dump target — what backups use
+    networks:
+      - romm
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      start_interval: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  romm:
+    image: rommapp/romm:latest
+    container_name: romm
+    restart: unless-stopped
+    depends_on:
+      romm-db:
+        condition: service_healthy
+    env_file: .env                # auth secret + metadata provider keys
+    environment:
+      DB_HOST: romm-db
+      DB_NAME: romm
+      DB_USER: romm-user
+      DB_PASSWD: ${ROMM_DB_PASSWORD}
+      HASHEOUS_API_ENABLED: "true"   # hash-based matching, no key needed
+      TZ: America/New_York
+    volumes:
+      - /mnt/media/games:/romm/library   # contains roms/ and bios/ — see phase 21
+      - ./assets:/romm/assets            # saves, save states, uploads — back these up
+      - ./config:/romm/config            # config.yml
+      - ./resources:/romm/resources      # downloaded box art and metadata (regenerable)
+      - ./redis-data:/redis-data         # task queue cache (regenerable)
+    networks:
+      - romm
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.romm.rule=Host(`romm.homelab`)"
+      - "traefik.http.services.romm.loadbalancer.server.port=8080"
+      - "traefik.docker.network=proxy"
