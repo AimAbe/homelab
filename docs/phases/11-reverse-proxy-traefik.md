@@ -43,6 +43,11 @@ maintain per service.
    ssh homelab 'cd ~/homelab/monitoring && docker compose up -d'
    ssh homelab 'cd ~/homelab/gitea && docker compose up -d'
    ```
+   Test routing before touching DNS, from the laptop:
+   ```
+   curl -sI -H 'Host: grafana.homelab' http://homelab/   # 302 to /login
+   curl -sI -H 'Host: gitea.homelab' http://homelab/     # 200
+   ```
 3. Visit `http://homelab:8080` — Traefik's own dashboard — and confirm `grafana` and
    `gitea` routers appear.
 4. **DNS resolution caveat**: Tailscale MagicDNS gives you the single hostname
@@ -68,5 +73,10 @@ maintain per service.
   lab's *Tailscale* IP, not its LAN IP (unless you're testing from the same LAN).
 - **404 or "no route" from Traefik**: check the label syntax with
   `docker logs traefik` — a typo in a `Host()` rule is the most common cause.
+- **504 Gateway Timeout for a service on several networks** (e.g. Grafana is on
+  `monitoring` and `proxy`): Traefik picked the IP on a network it isn't on. The
+  stack sets `--providers.docker.network=proxy` so it always uses the `proxy` one.
+- **`client version 1.24 is too old`** in `docker logs traefik`: Docker 29 dropped
+  old API versions; Traefik before v3.6.1 can't talk to it. The stack pins `v3.6`.
 - **Two services fight over the same hostname**: each `Host()` rule must be unique;
   duplicate rules mean only one router wins unpredictably.
