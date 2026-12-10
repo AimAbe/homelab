@@ -20,6 +20,9 @@ optional browser-based VS Code for when a GUI editor is preferred.
    ```
    sudo apt install -y neovim
    ```
+   Debian 13 ships neovim 0.10.x, which is fine for plain editing but older than
+   LazyVim (and many current plugin configs) require. To run the same LazyVim setup as
+   an Omarchy laptop, install an upstream release into `~/.local` instead.
 2. Optional: sync your dotfiles from the Omarchy machine via a personal git repo,
    rather than hand-configuring neovim/tmux from scratch:
    ```
@@ -38,9 +41,13 @@ optional browser-based VS Code for when a GUI editor is preferred.
    ```
    scp -r stacks/code-server homelab:~/homelab/
    ssh homelab
-   echo "CODE_SERVER_PASSWORD=<a strong password>" > ~/homelab/code-server/.env
-   cd ~/homelab/code-server && docker compose up -d
+   cd ~/homelab/code-server
+   (umask 077; echo "CODE_SERVER_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -d '\n=/+')" > .env)
+   mkdir -p data && docker compose up -d
    ```
+   Read the password back with `ssh homelab cat ~/homelab/code-server/.env` from your
+   own terminal. `data/` holds settings and extensions; create it before the first
+   `up` so it's owned by your user, not root (code-server runs as uid 1000).
 2. Visit `http://code.homelab` (Traefik, phase 11, is a prerequisite — no port is
    published directly on the host, and `8080` is already taken by Traefik's own
    dashboard anyway) and log in with that password.
@@ -57,6 +64,13 @@ optional browser-based VS Code for when a GUI editor is preferred.
   content (confirms the bind mount is the same directory both ways).
 
 ## Troubleshooting
+
+- **Container restarting, `EACCES: permission denied, mkdir '/home/coder/...'`**: a
+  mounted directory is owned by root. `sudo chown -R 1000:1000 ~/homelab/code-server/data`.
+- **"webviews and clipboard won't work" warning**: code-server needs HTTPS (or
+  localhost) for those browser features; over plain `http://code.homelab` the editor,
+  terminal and file tree work, but Markdown preview, some extension pages and
+  clipboard paste may not. Fixing it means HTTPS, e.g. Tailscale certificates.
 
 - **code-server password rejected**: confirm `.env` is in the same directory as
   `docker-compose.yml` when you run `docker compose up -d` — Compose only picks up a

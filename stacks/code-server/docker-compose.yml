@@ -1,14 +1,9 @@
-version: "3.8"
-
 # code-server: VS Code in the browser, behind Traefik.
 
 networks:
   proxy:
     external: true
     name: proxy
-
-volumes:
-  code-server-config:
 
 services:
   code-server:
@@ -18,7 +13,10 @@ services:
     environment:
       - PASSWORD=${CODE_SERVER_PASSWORD}   # set in a sibling .env file — see phase 13
     volumes:
-      - code-server-config:/home/coder/.config
+      # Settings and extensions. A bind mount owned by uid 1000 (the image's `coder`
+      # user): a fresh named volume here is root-owned and code-server crash-loops on
+      # EACCES. Under ~/homelab/code-server, so the nightly restic backup covers it.
+      - ./data:/home/coder/.local/share/code-server
       - ${HOME}/homelab:/home/coder/homelab
     networks:
       - proxy
