@@ -37,8 +37,7 @@ account or cloud dependency (the reason Jellyfin was chosen over Plex — see
    The container runs as uid 1000 with config in `./config`, so the nightly restic
    backup (which covers `~/homelab/jellyfin`) can read it. If `getent group render`
    isn't 992 on your lab, set `RENDER_GID` in `~/homelab/jellyfin/.env`.
-4. Visit `http://jellyfin.homelab` (Traefik, phase 11, is a prerequisite here — no port
-   is published directly on the host in this stack's compose file), complete the setup
+4. Visit `http://jellyfin.homelab` from the laptop (Traefik, phase 11), complete the setup
    wizard, and point a library at `/media` (the path inside the container).
 5. In Jellyfin's playback settings, enable hardware acceleration → Intel QuickSync
    (QSV) — the T480's Intel UHD 620 handles light transcoding this way; expect it to
@@ -52,6 +51,11 @@ account or cloud dependency (the reason Jellyfin was chosen over Plex — see
    Set the QSV device field to the `i915` one (e.g. `/dev/dri/renderD129`). To confirm
    it works: `docker exec jellyfin /usr/lib/jellyfin-ffmpeg/vainfo --display drm
    --device /dev/dri/renderD129` should list the iHD driver and H.264/HEVC profiles.
+
+   On the phone, use `http://homelab:8096` in the Jellyfin app: the phone can't resolve
+   `jellyfin.homelab` until phase 15, and the bare IP or `http://homelab` gets Traefik's
+   `404 page not found` because no router matches that hostname. Port 8096 is published
+   on the Tailscale IP only, like Grafana's and Gitea's.
 
 ## Verification
 
