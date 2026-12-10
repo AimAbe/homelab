@@ -130,3 +130,31 @@ answer, usually a bad config, a missing `.env` value, a full disk, or a dependen
 roll back by pinning the previous image tag in the compose file.
 
 **Afterwards:** if an update caused it, write that down in the Diun routine notes.
+
+---
+
+## BackupStale
+
+Also covers **BackupFailed**.
+
+**Means:** the nightly restic backup hasn't succeeded in 36 hours (BackupStale), or
+its last run exited with an error (BackupFailed). New changes aren't protected.
+
+**Check:**
+1. `journalctl -u restic-backup.service -n 50`: the error is near the end.
+2. `findmnt /mnt/backup`: is the drive mounted? If it was unplugged, the service
+   refuses to start (`RequiresMountsFor`), and the journal says so.
+3. `systemctl list-timers restic-backup.timer`: is the timer still scheduled?
+4. `cat ~/homelab/monitoring/textfile/*.prom`: what the script last reported.
+
+**Fix:**
+- Drive unplugged: plug it in, `sudo mount /mnt/backup`.
+- "repository is already locked": see `docs/troubleshooting.md`.
+- A dump step failed (Gitea, Paperless, RomM): that container is down or renamed.
+  Fix it, then run the backup by hand.
+
+Then run it now rather than waiting for tonight:
+`sudo systemctl start restic-backup.service`.
+
+**Afterwards:** `restic snapshots` shows a new snapshot, and the Backups dashboard's
+"Last success" panel resets.

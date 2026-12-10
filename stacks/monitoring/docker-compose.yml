@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Prometheus + Grafana + node_exporter + cAdvisor.
 # Copy this directory to ~/homelab/monitoring/ on the lab machine.
 
@@ -40,6 +38,10 @@ services:
       - "${TS_IP:-127.0.0.1}:3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
+      # Dashboards kept in git and loaded at startup (grafana/dashboards/*.json).
+      # Dashboards imported by hand still live only in grafana-data.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks:
       - monitoring
       - proxy
@@ -57,11 +59,14 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
+      # *.prom files written by scripts/restic-backup.sh (backup age, size, result)
+      - ./textfile:/textfile:ro
     command:
       - "--path.procfs=/host/proc"
       - "--path.sysfs=/host/sys"
       - "--path.rootfs=/rootfs"   # so filesystem metrics (and DiskSpaceLow) see the host's disks
       - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+      - "--collector.textfile.directory=/textfile"
     networks:
       - monitoring
 

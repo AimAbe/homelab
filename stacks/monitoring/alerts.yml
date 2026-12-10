@@ -96,3 +96,28 @@ groups:
           summary: "Container {{ $labels.name }} is restart-looping"
           description: "{{ $labels.name }} has restarted more than twice in 15 minutes."
           runbook_url: "https://github.com/AimAbe/homelab/blob/main/docs/runbooks.md#containerrestarting"
+
+  # Metrics written by scripts/restic-backup.sh, read by node-exporter's textfile
+  # collector (stacks/monitoring/textfile).
+  - name: homelab-backups
+    rules:
+      - alert: BackupStale
+        # Nightly timer; 36h allows one late or missed night before it fires.
+        expr: time() - restic_backup_last_success_timestamp_seconds > 36 * 3600
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful backup in {{ $value | humanizeDuration }}"
+          description: "The last successful restic backup finished {{ $value | humanizeDuration }} ago."
+          runbook_url: "https://github.com/AimAbe/homelab/blob/main/docs/runbooks.md#backupstale"
+
+      - alert: BackupFailed
+        expr: restic_backup_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The last restic backup run failed"
+          description: "restic-backup.sh exited with an error. Tonight's run may fix it, but check why."
+          runbook_url: "https://github.com/AimAbe/homelab/blob/main/docs/runbooks.md#backupstale"

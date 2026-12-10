@@ -24,3 +24,5 @@ stacks/romm/redis-data/
 # Ansible
 ansible/*.retry
 ansible/.vault-password
+stacks/jellyfin/config/
+stacks/monitoring/textfile/

@@ -23,6 +23,10 @@ scrape_configs:
     static_configs:
       - targets: ["cadvisor:8080"]
 
+  - job_name: "traefik"   # requests/errors/latency per router; needs Traefik on `monitoring`
+    static_configs:
+      - targets: ["traefik:8080"]
+
   - job_name: "alertmanager"
     static_configs:
       - targets: ["alertmanager:9093"]

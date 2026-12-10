@@ -6,6 +6,9 @@ networks:
   proxy:
     external: true
     name: proxy
+  monitoring:
+    external: true
+    name: monitoring   # so Prometheus can scrape traefik:8080/metrics
 
 services:
   traefik:
@@ -19,6 +22,8 @@ services:
       # on the one Traefik shares, or requests time out with a 504.
       - "--providers.docker.network=proxy"
       - "--entrypoints.web.address=:80"
+      - "--metrics.prometheus=true"   # served on :8080/metrics (the `traefik` entrypoint)
+      - "--metrics.prometheus.addRoutersLabels=true"   # per-hostname series, not just per-service
       - "--api.dashboard=true"
       - "--api.insecure=true"   # dashboard on :8080, fine on a Tailscale-only lab;
                                  # revisit if this ever needed to be internet-facing
@@ -29,3 +34,4 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - proxy
+      - monitoring

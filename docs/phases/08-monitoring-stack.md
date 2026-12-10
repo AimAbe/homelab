@@ -40,6 +40,26 @@ The canonical DevOps observability stack, running locally and reachable at
    - **193** or **14282** — Docker/cAdvisor container metrics (try 14282 first; fall
      back to 193 if it doesn't fit your Grafana version)
 
+7. Dashboards kept in git load automatically from `stacks/monitoring/grafana/dashboards`
+   into a **Homelab** folder (Grafana "provisioning"), so they survive a rebuild even
+   though `grafana-data` isn't backed up:
+   - **Backups**: age and result of the last restic run, repo size, data added per
+     night, backup drive free space. Fed by `scripts/restic-backup.sh` writing
+     `*.prom` files to `~/homelab/monitoring/textfile`, read by node-exporter's
+     textfile collector. Create that directory before the first `up`, or Docker makes
+     it root-owned and the backup script can't write its metrics.
+   - **Traefik** (official dashboard 17346, data-source input removed so it can be
+     provisioned): requests, status codes and latency per router. Needs Traefik on the
+     `monitoring` network with `--metrics.prometheus=true` (phase 11 stack).
+
+   To add one: export it from the UI (Share → Export, "Export for sharing externally"
+   off), save the JSON in that folder, `scp` it over, and restart Grafana. Provisioned
+   dashboards are read-only in the UI; change the JSON instead.
+
+   When restarting this stack before phase 17, name the services
+   (`docker compose up -d prometheus grafana node-exporter cadvisor`). A bare `up -d`
+   also starts Alertmanager, which needs phase 17's git-ignored secrets.
+
 ## Verification
 
 - **Off your home Wi-Fi** (phone hotspot), load `http://homelab:3000` and see Grafana
