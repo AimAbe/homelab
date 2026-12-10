@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Portainer (container management UI) + Dozzle (live log viewer).
 
 networks:

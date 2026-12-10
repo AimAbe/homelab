@@ -9,7 +9,7 @@ which are inert until Traefik exists.
 ## Goal
 
 A container management UI (Portainer), a live log viewer (Dozzle), local backups
-(restic to an external USB drive), and log aggregation (Loki + Promtail, queryable from
+(restic to an external USB drive), and log aggregation (Loki + Grafana Alloy, queryable from
 Grafana).
 
 ## Prerequisites
@@ -23,13 +23,18 @@ Grafana).
 
 1. Copy and start the stack:
    ```
-   scp -r stacks/portainer-dozzle homelab:~/homelab/
-   ssh homelab 'cd ~/homelab/portainer-dozzle && docker compose up -d'
+   ssh homelab 'mkdir -p ~/homelab/portainer'
+   scp stacks/portainer-dozzle/docker-compose.yml homelab:~/homelab/portainer/
+   ssh homelab 'cd ~/homelab/portainer && docker compose up -d'
    ```
+   The lab directory is `portainer`, not `portainer-dozzle` (the Ansible stacks role
+   uses the same name).
 2. By the suggested pacing, Traefik (phase 11) already exists at this point, so both
    services are only reachable by hostname (no ports are published directly on the
    host in this stack's compose file) — visit `http://portainer.homelab` and complete
-   the initial admin setup.
+   the initial admin setup **within 5 minutes of the container starting**. After
+   that, Portainer locks setup for security; `docker restart portainer` reopens the
+   window.
 3. Dozzle needs no setup — visit `http://dozzle.homelab` to see live container logs.
    If you're doing phase 10 *before* Traefik for some reason, temporarily add a
    `ports:` mapping to each service in `stacks/portainer-dozzle/docker-compose.yml`
@@ -79,16 +84,38 @@ Grafana).
    sudo systemctl enable --now restic-backup.timer
    ```
 
-### Loki
+### Loki + Alloy
+
+Loki stores logs; Grafana Alloy collects them. Alloy replaced Promtail, which reached
+end of life in early 2026. Alloy ships two kinds of logs:
+- every container's output, read through the Docker API, labelled `container` and
+  `compose_project`;
+- the host's systemd journal (sshd, docker, tailscaled, `restic-backup.service`, the
+  kernel), labelled `unit` and `level`. Each SSH login's `session-N.scope` is
+  collapsed into `session.scope`, so logins don't each create a new Loki stream.
+
+Loki keeps 30 days (`loki-config.yml`); without the compactor settings there, it
+would keep logs forever.
 
 1. Copy and start the stack (requires the `monitoring` network from phase 8):
    ```
-   scp -r stacks/loki homelab:~/homelab/
+   ssh homelab 'mkdir -p ~/homelab/loki'
+   scp stacks/loki/* homelab:~/homelab/loki/
    ssh homelab 'cd ~/homelab/loki && docker compose up -d'
    ```
-2. In Grafana, add a Loki data source with URL `http://loki:3100` (same "service name,
-   not localhost" rule as Prometheus — see `docs/troubleshooting.md`).
-3. Explore logs via Grafana's "Explore" view, filtering by `{container="..."}`.
+2. The Grafana data source is provisioned
+   (`stacks/monitoring/grafana/provisioning/datasources/loki.yml`). Copy it over and
+   restart Grafana:
+   ```
+   scp -r stacks/monitoring/grafana/provisioning homelab:~/homelab/monitoring/grafana/
+   ssh homelab 'docker restart grafana'
+   ```
+   Prometheus also scrapes `loki` and `alloy`, so TargetDown fires if either stops.
+3. In Grafana → Explore → Loki, try:
+   - `{container="jellyfin"}`: one container's logs
+   - `{unit="ssh.service"}`: SSH logins on the host
+   - `{unit="restic-backup.service"}`: last night's backup run
+   - `{source="docker"} |= "error"`: errors from any container
 
 ## Verification
 
@@ -102,7 +129,11 @@ Grafana).
 ## Troubleshooting
 
 - **`restic backup` "repository already locked"**: see `docs/troubleshooting.md`.
-- **Promtail shows no logs**: confirm it can reach `/var/run/docker.sock` (permissions)
-  and that `loki:3100` resolves — both containers must be on the `monitoring` network.
+- **No logs in Grafana**: `docker logs alloy` for errors; Alloy's UI at
+  `http://alloy:12345` (from another container on `monitoring`) shows each
+  component's health. Both containers must be on the `monitoring` network.
+- **`/ready` returns 503 right after starting Loki**: normal for about 15 seconds.
+- **Portainer says the instance timed out**: setup wasn't finished within 5 minutes.
+  `docker restart portainer` and try again.
 - **Timer never fires**: `systemctl status restic-backup.timer` and
   `journalctl -u restic-backup.service` for the actual error.
