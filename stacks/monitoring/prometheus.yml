@@ -27,6 +27,14 @@ scrape_configs:
     static_configs:
       - targets: ["traefik:8080"]
 
+  - job_name: "loki"   # phase 10; TargetDown covers it like any other exporter
+    static_configs:
+      - targets: ["loki:3100"]
+
+  - job_name: "alloy"
+    static_configs:
+      - targets: ["alloy:12345"]
+
   - job_name: "alertmanager"
     static_configs:
       - targets: ["alertmanager:9093"]

@@ -1,0 +1,10 @@
+# Loki data source for Grafana (phase 10). Provisioned so it survives a rebuild;
+# Loki is reached by service name on the `monitoring` network.
+apiVersion: 1
+datasources:
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
