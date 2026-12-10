@@ -42,6 +42,12 @@
           key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
           enableBlocks: true
           enableNowPlaying: true
+    - RomM:
+        icon: romm.png
+        href: http://romm.homelab
+        description: Game library
+        server: homelab-docker
+        container: romm
 
 - Services:
     - Paperless:
