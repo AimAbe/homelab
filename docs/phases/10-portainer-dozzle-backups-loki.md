@@ -34,7 +34,10 @@ Grafana).
    host in this stack's compose file) — visit `http://portainer.homelab` and complete
    the initial admin setup **within 5 minutes of the container starting**. After
    that, Portainer locks setup for security; `docker restart portainer` reopens the
-   window.
+   window. Setup asks for a one-time token, printed in the logs at each start:
+   ```
+   ssh homelab 'docker logs portainer 2>&1 | grep -A1 setup_token'
+   ```
 3. Dozzle needs no setup — visit `http://dozzle.homelab` to see live container logs.
    If you're doing phase 10 *before* Traefik for some reason, temporarily add a
    `ports:` mapping to each service in `stacks/portainer-dozzle/docker-compose.yml`
