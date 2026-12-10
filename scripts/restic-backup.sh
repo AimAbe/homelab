@@ -7,6 +7,32 @@ set -euo pipefail
 export RESTIC_REPOSITORY="/mnt/backup/restic-repo"
 export RESTIC_PASSWORD_FILE="$HOME/.restic-password"
 
+# Metrics for Prometheus, via node-exporter's textfile collector (mounted from this
+# directory). Two files: last_run is rewritten on every run, success or not, by the
+# EXIT trap; last_success only when the backup and prune both completed.
+METRICS_DIR="$HOME/homelab/monitoring/textfile"
+mkdir -p "$METRICS_DIR"
+RUN_START=$(date +%s)
+
+write_metric_file() {  # name, content: write atomically so a scrape never sees half
+  local tmp="$METRICS_DIR/.$1.tmp"
+  printf '%s\n' "$2" > "$tmp" && chmod 644 "$tmp" && mv "$tmp" "$METRICS_DIR/$1.prom"
+}
+
+on_exit() {
+  local rc=$?
+  write_metric_file restic_last_run "# HELP restic_backup_last_run_timestamp_seconds When the backup script last finished.
+# TYPE restic_backup_last_run_timestamp_seconds gauge
+restic_backup_last_run_timestamp_seconds $(date +%s)
+# HELP restic_backup_success 1 if the last run succeeded, 0 if it failed.
+# TYPE restic_backup_success gauge
+restic_backup_success $([ $rc -eq 0 ] && echo 1 || echo 0)
+# HELP restic_backup_duration_seconds Wall time of the last run, dumps and prune included.
+# TYPE restic_backup_duration_seconds gauge
+restic_backup_duration_seconds $(( $(date +%s) - RUN_START ))"
+}
+trap on_exit EXIT
+
 # Gitea (phase 9): repos, database and config live in the gitea-data named volume
 # under /var/lib/docker, which isn't readable here and isn't in BACKUP_PATHS. Dump it
 # into ~/homelab/gitea/dump, which is. Uncompressed tar so restic can deduplicate
@@ -72,7 +98,36 @@ EXCLUDES=(
   --exclude "*/romm/redis-data"      # task cache, regenerable
 )
 
-restic backup "${EXISTING_PATHS[@]}" "${EXCLUDES[@]}"
+# --json --quiet prints a single summary line, kept for the metrics below.
+SUMMARY=$(restic backup --json --quiet "${EXISTING_PATHS[@]}" "${EXCLUDES[@]}" | tail -n 1)
+echo "$SUMMARY"
 
 # Retention: keep a week of dailies, a month of weeklies, half a year of monthlies.
 restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+
+SNAPSHOTS=$(restic snapshots --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+REPO_BYTES=$(du -sb "$RESTIC_REPOSITORY" | cut -f1)
+read -r DATA_ADDED FILES_NEW FILES_CHANGED BYTES_PROCESSED < <(printf '%s' "$SUMMARY" |
+  python3 -c 'import json,sys; s=json.load(sys.stdin); print(s["data_added"], s["files_new"], s["files_changed"], s["total_bytes_processed"])')
+
+write_metric_file restic_last_success "# HELP restic_backup_last_success_timestamp_seconds When a backup last completed successfully.
+# TYPE restic_backup_last_success_timestamp_seconds gauge
+restic_backup_last_success_timestamp_seconds $(date +%s)
+# HELP restic_backup_data_added_bytes New data the last successful backup added to the repo.
+# TYPE restic_backup_data_added_bytes gauge
+restic_backup_data_added_bytes $DATA_ADDED
+# HELP restic_backup_files_new Files new in the last successful backup.
+# TYPE restic_backup_files_new gauge
+restic_backup_files_new $FILES_NEW
+# HELP restic_backup_files_changed Files changed in the last successful backup.
+# TYPE restic_backup_files_changed gauge
+restic_backup_files_changed $FILES_CHANGED
+# HELP restic_backup_processed_bytes Total size of everything the last backup read.
+# TYPE restic_backup_processed_bytes gauge
+restic_backup_processed_bytes $BYTES_PROCESSED
+# HELP restic_backup_snapshots Snapshots kept in the repo after pruning.
+# TYPE restic_backup_snapshots gauge
+restic_backup_snapshots $SNAPSHOTS
+# HELP restic_backup_repo_size_bytes Size of the restic repository on disk.
+# TYPE restic_backup_repo_size_bytes gauge
+restic_backup_repo_size_bytes $REPO_BYTES"

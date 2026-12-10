@@ -35,21 +35,27 @@ docker_shared_networks:
 # Stacks deployed by the `stacks` role, in order. `dir` is the folder name under
 # ~/homelab (defaults to `name`). `secrets` are files that must already exist on the
 # lab machine — they're never in git, so the playbook checks for them and stops
-# with a clear message instead of starting a half-configured stack.
+# with a clear message instead of starting a half-configured stack. `dirs` are
+# bind-mount directories to create, owned by lab_user, before the stack starts:
+# left to Docker they'd be created root-owned and the container (uid 1000) or the
+# backup script couldn't write to them.
 # Comment out anything you haven't reached yet in the phase plan.
 homelab_stacks:
   - name: traefik
   - name: monitoring
     secrets: [alertmanager-ntfy-auth.yml, webhook-password]
+    dirs: [textfile]
   - name: loki
   - name: ntfy
   - name: adguard
   - name: gitea
   - name: jellyfin
+    dirs: [config]
   - name: portainer-dozzle
     dir: portainer
   - name: code-server
     secrets: [.env]
+    dirs: [data]
   - name: homepage
     secrets: [.env]
   - name: diun
