@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Diun (Docker Image Update Notifier) — checks weekly whether any running
 # container's image has a newer version, and sends the list to ntfy. It only
 # *notifies*; updating stays a deliberate `docker compose pull && up -d`.
@@ -30,6 +28,9 @@ services:
     container_name: diun
     command: serve
     restart: unless-stopped
+    # As the lab user, so ./data stays readable by the nightly backup. Create
+    # ./data before the first `up`, or Docker makes it root-owned.
+    user: "1000:1000"
     depends_on:
       - socket-proxy
     env_file: .env   # NTFY_TOKEN — copy .env.example to .env

@@ -1,5 +1,3 @@
-version: "3.8"
-
 # Homepage — a start page with links, live container status, host resources and
 # per-service widgets. Config lives in ./config (YAML). See
 # docs/phases/16-homepage.md.
@@ -35,6 +33,10 @@ services:
     env_file: .env   # widget API keys — copy .env.example to .env and fill in
     environment:
       HOMEPAGE_ALLOWED_HOSTS: home.homelab
+      # Run as the lab user: Homepage writes logs/ into ./config, which would
+      # otherwise become root-owned (and unreadable by the nightly backup).
+      PUID: "1000"
+      PGID: "1000"
     volumes:
       - ./config:/app/config
       - /mnt/media:/mnt/media:ro   # only so the resources widget can show media-drive usage
