@@ -40,12 +40,20 @@ Grafana).
 1. Follow `scripts/restic-init.md` once, in full, before anything else here.
 2. Install the script and a systemd timer on the lab machine:
    ```
-   mkdir -p ~/bin && cp scripts/restic-backup.sh ~/bin/
+   ssh homelab 'mkdir -p ~/bin' && scp scripts/restic-backup.sh homelab:~/bin/
    ```
+   Named Docker volumes (Gitea's `gitea-data`, for one) live under `/var/lib/docker`,
+   which the script can't read and doesn't list. Services whose data lives in a volume
+   get a dump step at the top of the script instead: Gitea via `gitea dump`, Paperless
+   via its exporter, RomM via `mariadb-dump`. A new service with a named volume needs
+   one too, or it isn't actually backed up.
    Create `/etc/systemd/system/restic-backup.service`:
    ```ini
    [Unit]
    Description=restic backup of homelab config/data
+   # Fail loudly if the backup drive isn't mounted, rather than running without it.
+   RequiresMountsFor=/mnt/backup
+   After=docker.service
 
    [Service]
    Type=oneshot
@@ -58,7 +66,8 @@ Grafana).
    Description=Nightly restic backup
 
    [Timer]
-   OnCalendar=daily
+   OnCalendar=*-*-* 03:30
+   RandomizedDelaySec=15m
    Persistent=true
 
    [Install]
