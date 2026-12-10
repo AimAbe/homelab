@@ -1,8 +1,5 @@
-version: "3.8"
-
-# AdGuard Home — network-wide ad/tracker blocking plus real internal DNS, so
-# `*.homelab` resolves on every Tailscale device (phone included) without
-# /etc/hosts entries. See docs/phases/15-adguard-home.md.
+# AdGuard Home — internal DNS for *.homelab on every Tailscale device (phone
+# included), via Tailscale split DNS. See docs/phases/15-adguard-home.md.
 
 networks:
   proxy:
@@ -14,15 +11,22 @@ services:
     image: adguard/adguardhome:latest
     container_name: adguard
     restart: unless-stopped
+    # Run as the host user so ./conf and ./work are readable by the nightly restic
+    # backup (as root they're root-owned and the backup run fails). Binding :53 as
+    # non-root works (the binary has cap_net_bind_service), but AdGuard refuses its
+    # *first* launch as non-root anyway. So the first launch runs as root
+    # (ADGUARD_USER=0:0), then the files are chowned and it restarts as 1000.
+    # See phase 15, step 2.
+    user: "${ADGUARD_USER:-1000:1000}"
     ports:
-      # DNS is the one thing that has to be published on the host directly —
-      # Traefik only handles HTTP. Note: Docker-published ports bypass UFW, so this
-      # is reachable from the LAN as well as Tailscale. That's fine (and useful) as
-      # long as nothing is port-forwarded on the router — it never is in this plan.
-      - "53:53/tcp"
-      - "53:53/udp"
+      # DNS is the one thing published on the host directly (Traefik only does
+      # HTTP). Tailscale IP only, like every other service: tailnet devices reach it
+      # through split DNS, and nothing on the LAN needs it.
+      - "${TS_IP:-127.0.0.1}:53:53/tcp"
+      - "${TS_IP:-127.0.0.1}:53:53/udp"
     volumes:
       # Bind mounts (not named volumes) so scripts/restic-backup.sh picks them up.
+      # Create both before the first `up`, or Docker makes them root-owned.
       - ./work:/opt/adguardhome/work
       - ./conf:/opt/adguardhome/conf
     networks:
@@ -31,6 +35,6 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.adguard.rule=Host(`adguard.homelab`)"
       # The setup wizard and admin UI both listen on 3000 inside the container.
-      # Keep the admin port at 3000 when the wizard asks — it isn't published on
-      # the host, so it doesn't clash with Grafana.
+      # Keep the admin port at 3000 — it isn't published on the host, so it doesn't
+      # clash with Grafana.
       - "traefik.http.services.adguard.loadbalancer.server.port=3000"

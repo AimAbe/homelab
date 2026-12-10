@@ -93,6 +93,7 @@ EXCLUDES=(
   --exclude "*/paperless/pgdata"     # covered by the export above
   --exclude "*/paperless/redisdata"  # queue only, regenerable
   --exclude "*/ntfy/cache"           # message cache, regenerable
+  --exclude "*/adguard/work"         # query log, stats, downloaded filter lists; conf/ is what matters
   --exclude "*/romm/mysql"           # covered by the dump above
   --exclude "*/romm/resources"       # box art, re-downloaded by a rescan
   --exclude "*/romm/redis-data"      # task cache, regenerable
