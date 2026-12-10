@@ -23,7 +23,7 @@
 | Media server | Jellyfin | Fully open-source and self-hosted; no account or cloud dependency, unlike Plex, which stays consistent with the Tailscale-only / nothing-exposed approach |
 | Dev environment | tmux + neovim over SSH, plus optional code-server | Terminal workflow matches existing CLI comfort; code-server available behind Traefik when a browser GUI is preferred |
 | Backups | restic → external USB drive | Simple, free, local; accepted as not-offsite for now, with cloud (e.g. Backblaze B2) as a documented future upgrade |
-| Internal DNS | AdGuard Home | Real DNS for `*.homelab` across the tailnet (fixes the phone caveat) plus ad blocking; chosen over Pi-hole for built-in DNS-over-HTTPS upstreams and DNS rewrites in one container |
+| Internal DNS | AdGuard Home | Real DNS for `*.homelab` across the tailnet (fixes the phone caveat) via Tailscale split DNS, so the lab being down never breaks general DNS; ad blocking available by switching to Override DNS; chosen over Pi-hole for built-in DNS-over-HTTPS upstreams and DNS rewrites in one container |
 | Dashboard | Homepage | YAML-configured, so it lives in git like everything else; live container status via a read-only socket proxy |
 | Alerting | Alertmanager → alertmanager-ntfy → ntfy | Standard Prometheus alerting path; ntfy is self-hosted, no account, works over Tailscale; each alert links to a runbook |
 | Update notices | Diun (over Renovate, for now) | Notify-only keeps updates deliberate; Renovate PRs are the upgrade once Gitea Actions CI exists |
@@ -58,9 +58,10 @@
   (`grafana.homelab`, etc.). Hostname resolution for those is via `/etc/hosts` entries on
   admin machines (see `phases/11-reverse-proxy-traefik.md`) until phase 15, when
   AdGuard Home takes over: a single `*.homelab` DNS rewrite, served to every tailnet
-  device (phone included) via Tailscale's custom nameserver setting.
-- Docker-published ports (Grafana's 3000, AdGuard's 53) bypass UFW. That's acceptable
-  here because nothing is port-forwarded on the router, but it's worth knowing.
+  device (phone included) via a Tailscale custom nameserver restricted to `homelab`
+  (split DNS).
+- Docker-published ports bypass UFW, so every stack publishes on the Tailscale IP
+  only (`${TS_IP}`), AdGuard's 53 included: nothing is reachable from the LAN.
 
 ## Directory layout on the lab machine
 
