@@ -7,6 +7,18 @@ set -euo pipefail
 export RESTIC_REPOSITORY="/mnt/backup/restic-repo"
 export RESTIC_PASSWORD_FILE="$HOME/.restic-password"
 
+# Gitea (phase 9): repos, database and config live in the gitea-data named volume
+# under /var/lib/docker, which isn't readable here and isn't in BACKUP_PATHS. Dump it
+# into ~/homelab/gitea/dump, which is. Uncompressed tar so restic can deduplicate
+# unchanged repos between nights (a .zip changes every byte, every run).
+if docker ps --format '{{.Names}}' | grep -qx gitea; then
+  mkdir -p "$HOME/homelab/gitea/dump"
+  docker exec -u git gitea sh -c 'cd /tmp && rm -f /tmp/gitea-dump.tar &&
+    gitea dump -c /data/gitea/conf/app.ini --type tar --file /tmp/gitea-dump.tar --tempdir /tmp' >/dev/null
+  docker cp gitea:/tmp/gitea-dump.tar "$HOME/homelab/gitea/dump/gitea-dump.tar"
+  docker exec gitea rm -f /tmp/gitea-dump.tar
+fi
+
 # Paperless (phase 19): export documents + metadata to a consistent, restorable
 # snapshot first. Backing up a live Postgres data dir isn't reliably restorable, so
 # the export is what actually gets backed up for Paperless.
