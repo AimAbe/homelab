@@ -13,7 +13,6 @@ networks:
 volumes:
   prometheus-data:
   grafana-data:
-  alertmanager-data:
 
 services:
   prometheus:
@@ -88,10 +87,14 @@ services:
     image: prom/alertmanager:latest
     container_name: alertmanager
     restart: unless-stopped
+    # The image runs as `nobody`, which can't read webhook-password (mode 600, owned
+    # by the lab user). Run as the lab user instead; ./alertmanager-data then needs
+    # to exist before the first `up` (see phase 17).
+    user: "1000:1000"
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - ./webhook-password:/etc/alertmanager/webhook-password:ro   # git-ignored
-      - alertmanager-data:/alertmanager   # silences + notification log
+      - ./alertmanager-data:/alertmanager   # silences + notification log, backed up
     networks:
       - monitoring
       - proxy
@@ -105,6 +108,7 @@ services:
     image: ghcr.io/alexbakker/alertmanager-ntfy:latest
     container_name: alertmanager-ntfy
     restart: unless-stopped
+    user: "1000:1000"   # reads alertmanager-ntfy-auth.yml (mode 600, lab user)
     command: ["--configs", "/config/config.yml,/config/auth.yml"]
     volumes:
       - ./alertmanager-ntfy.yml:/config/config.yml:ro

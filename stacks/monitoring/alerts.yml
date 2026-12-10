@@ -80,6 +80,7 @@ groups:
           or absent(container_last_seen{name="adguard"})
           or absent(container_last_seen{name="jellyfin"})
           or absent(container_last_seen{name="ntfy"})
+          or absent(container_last_seen{name="gitea"})   # holds the Obsidian vault
         for: 2m
         labels:
           severity: critical

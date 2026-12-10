@@ -16,5 +16,6 @@ auth-default-access: "deny-all"
 # iPhone only: iOS can't hold a background connection to a self-hosted server, so
 # ntfy relays a content-free "poll now" nudge through ntfy.sh, and the app then
 # fetches the actual message from this server over Tailscale. Android doesn't
-# need this. Uncomment if you use the iOS app.
-# upstream-base-url: "https://ntfy.sh"
+# need this. Only a hash of the topic URL goes to ntfy.sh, never message content.
+# This lab's phone is an iPhone, so it's on; comment it out on Android-only setups.
+upstream-base-url: "https://ntfy.sh"

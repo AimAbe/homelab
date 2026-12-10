@@ -44,9 +44,10 @@ homelab_stacks:
   - name: traefik
   - name: monitoring
     secrets: [alertmanager-ntfy-auth.yml, webhook-password]
-    dirs: [textfile]
+    dirs: [textfile, alertmanager-data]
   - name: loki
   - name: ntfy
+    dirs: [cache, data]
   - name: adguard
     dirs: [conf, work]
   - name: gitea
