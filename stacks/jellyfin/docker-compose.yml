@@ -1,7 +1,4 @@
-version: "3.8"
-
-# Jellyfin media server. Update MEDIA_PATH below to wherever the media drive is
-# mounted (see phase 12).
+# Jellyfin media server. Media is read from /mnt/media on the host (see phase 12).
 
 networks:
   proxy:
@@ -9,20 +6,30 @@ networks:
     name: proxy
 
 volumes:
-  jellyfin-config:
-  jellyfin-cache:
+  jellyfin-cache:   # transcodes and image cache, regenerable: fine as a named volume
 
 services:
   jellyfin:
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
     restart: unless-stopped
+    # Run as the host user so the config bind mount below is readable by the
+    # nightly restic backup (which runs as that user, not root).
+    user: "1000:1000"
+    group_add:
+      - "${RENDER_GID:-992}"   # /dev/dri/renderD* group; check with `getent group render`
     volumes:
-      - jellyfin-config:/config
+      # Bind mount, not a named volume: ./config sits under ~/homelab/jellyfin, which
+      # restic-backup.sh already backs up. Users, libraries and watch history live here.
+      - ./config:/config
       - jellyfin-cache:/cache
       - /mnt/media:/media:ro   # external USB drive mount point — see phase 12
     devices:
       - /dev/dri:/dev/dri      # Intel UHD 620 hardware transcoding (QuickSync)
+    ports:
+      # Direct port, Tailscale only, for devices that can't resolve jellyfin.homelab
+      # yet (the phone, until AdGuard in phase 15): http://homelab:8096
+      - "${TS_IP:-127.0.0.1}:8096:8096"
     networks:
       - proxy
     labels:
