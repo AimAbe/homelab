@@ -1,5 +1,3 @@
-version: "3.8"
-
 # ntfy — self-hosted push notifications. Alertmanager (via alertmanager-ntfy in
 # the monitoring stack) and Diun publish here; the ntfy phone app subscribes.
 # Joins `monitoring` so those senders reach it as http://ntfy, and `proxy` for
@@ -19,6 +17,10 @@ services:
     container_name: ntfy
     command: serve
     restart: unless-stopped
+    # As the host user, so ./data (user/token database) is readable by the nightly
+    # restic backup. Create ./cache and ./data before the first `up`, or Docker
+    # makes them root-owned.
+    user: "1000:1000"
     environment:
       TZ: America/New_York
     volumes:
