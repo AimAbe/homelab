@@ -12,7 +12,7 @@ networks:
 
 services:
   traefik:
-    image: traefik:v3.6   # >= v3.6.1 needed: older releases use Docker API 1.24, which Docker 29 rejects
+    image: traefik:v3.8   # >= v3.6.1 needed: older releases use Docker API 1.24, which Docker 29 rejects
     container_name: traefik
     restart: unless-stopped
     command:
@@ -37,7 +37,7 @@ services:
       - monitoring
     labels:
       # Pinned to a minor version, so Diun watches for new tags (v3.7, ...), not
-      # just a rebuilt v3.6. See phase 18.
+      # just a rebuilt v3.8. See phase 18.
       - "diun.watch_repo=true"
       - "diun.include_tags=^v3\\.[0-9]+$$"
       - "diun.max_tags=5"
