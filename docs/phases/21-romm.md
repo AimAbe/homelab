@@ -63,9 +63,7 @@ House rules, so the library stays tidy as it grows:
 1. Create the library folders on the media drive:
    ```
    ssh homelab
-   sudo mkdir -p /mnt/media/games/{roms,bios}
-   sudo chown -R $USER:$USER /mnt/media/games
-   mkdir -p /mnt/media/games/roms/{nes,snes,gb,gba,n64,genesis,ps}
+   mkdir -p /mnt/media/games/bios /mnt/media/games/roms/{nes,snes,gb,gba,n64,genesis,ps}
    ```
 2. Copy your ROMs in, one console folder at a time (from your laptop over Tailscale):
    ```
@@ -75,10 +73,14 @@ House rules, so the library stays tidy as it grows:
    ```
    scp -r stacks/romm homelab:~/homelab/
    ssh homelab
-   cd ~/homelab/romm && cp .env.example .env && vim .env
-   mkdir -p mysql db-dump assets config resources redis-data
+   cd ~/homelab/romm
+   mkdir -p mysql db-dump assets config resources redis-data   # before first start
+   cp .env.example .env && chmod 600 .env && vim .env
    docker compose up -d
    ```
+   Both containers run as uid 1000, so every folder (saves included) stays owned by
+   you and readable by the nightly backup. Create the folders **before** the first
+   start, or Docker makes them root-owned and MariaDB can't write.
    `romm` waits for the database's healthcheck, so the first start takes a minute.
    Watch it with `docker compose ps` and `docker compose logs -f romm`.
 4. Open `http://romm.homelab` and create the admin account in the setup wizard.
@@ -86,10 +88,11 @@ House rules, so the library stays tidy as it grows:
    metadata keys are in, run **Complete rescan** to pull in the art.
 6. Fix anything matched wrongly: open the game, then **Match** and search by hand.
    Unmatched files usually have a messy name. Renaming the file fixes most of them.
-7. Add RomM to Homepage: copy the `RomM` entry from
-   `stacks/homepage/config/services.yaml` to the lab, then restart Homepage.
-8. Update the backup script on the lab from this repo (`scripts/restic-backup.sh`). It
-   now dumps RomM's database before each backup.
+7. Add RomM to Homepage: copy `stacks/homepage/config/services.yaml` to the lab
+   (the RomM tile is enabled there), then restart Homepage.
+8. The backup script (`scripts/restic-backup.sh`) already dumps RomM's database before
+   each backup once `~/homelab/romm` exists. Test the dump by hand once:
+   `docker compose exec -T romm-db sh -c 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm > /dump/romm.sql'`
 
 ## Backups
 

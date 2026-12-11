@@ -71,3 +71,4 @@ homelab_stacks:
     dirs: [data, media, export, consume, pgdata, redisdata]
   - name: romm
     secrets: [.env]
+    dirs: [mysql, db-dump, assets, config, resources, redis-data]
