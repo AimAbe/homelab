@@ -53,6 +53,8 @@ homelab_stacks:
   - name: gitea
   - name: jellyfin
     dirs: [config]
+  - name: audiobookshelf
+    dirs: [config, metadata]
   - name: portainer-dozzle
     dir: portainer
   - name: code-server
