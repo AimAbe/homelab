@@ -66,5 +66,6 @@ homelab_stacks:
     dirs: [data]
   - name: paperless
     secrets: [.env]
+    dirs: [data, media, export, consume, pgdata, redisdata]
   - name: romm
     secrets: [.env]

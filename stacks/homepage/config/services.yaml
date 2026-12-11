@@ -52,17 +52,16 @@
     #    container: romm
 
 - Services:
-    # Phase 19: uncomment once Paperless is deployed (and set its token in .env).
-    #- Paperless:
-    #    icon: paperless-ngx.png
-    #    href: http://paperless.homelab
-    #    description: Scanned documents
-    #    server: homelab-docker
-    #    container: paperless
-    #    widget:
-    #      type: paperlessngx
-    #      url: http://paperless:8000
-    #      key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
+    - Paperless:
+        icon: paperless-ngx.png
+        href: http://paperless.homelab
+        description: Scanned documents
+        server: homelab-docker
+        container: paperless
+        widget:
+          type: paperlessngx
+          url: http://paperless:8000
+          key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
     - Gitea:
         icon: gitea.png
         href: http://gitea.homelab
