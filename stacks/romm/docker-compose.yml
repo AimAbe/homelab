@@ -1,5 +1,3 @@
-version: "3.8"
-
 # RomM — scans, organizes and enriches a ROM library (box art, descriptions, hashes),
 # and plays many systems in the browser via EmulatorJS.
 # See docs/phases/21-romm.md.
@@ -17,6 +15,7 @@ services:
     image: docker.io/library/mariadb:11
     container_name: romm-db
     restart: unless-stopped
+    user: "1000:1000"   # pre-created ./mysql stays yours; mariadb supports an arbitrary uid
     environment:
       MARIADB_ROOT_PASSWORD: ${ROMM_DB_ROOT_PASSWORD}
       MARIADB_DATABASE: romm
@@ -39,6 +38,7 @@ services:
     image: rommapp/romm:latest
     container_name: romm
     restart: unless-stopped
+    user: "1000:1000"   # saves in ./assets stay readable by the nightly backup (runs as you)
     depends_on:
       romm-db:
         condition: service_healthy
