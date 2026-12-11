@@ -18,13 +18,19 @@ searchable at `http://paperless.homelab`.
    ```
    scp -r stacks/paperless homelab:~/homelab/
    ssh homelab
-   cd ~/homelab/paperless && cp .env.example .env && vim .env
-   mkdir -p data media export consume pgdata redisdata
+   cd ~/homelab/paperless
+   mkdir -p data media export consume pgdata redisdata   # before first start, so they're yours
+   cp .env.example .env && chmod 600 .env && vim .env    # openssl rand -hex 24 for each value
    docker compose up -d
    ```
-   The first start takes a minute or two (database migrations).
-2. Log in at `http://paperless.homelab` with the admin user from `.env`. Then remove
-   `PAPERLESS_ADMIN_PASSWORD` from `.env`, since it's only used on first start.
+   All three containers run as uid 1000, so every folder stays owned by you. That way
+   the nightly backup (which runs as you) can read them. The first start takes a minute
+   or two (database migrations).
+2. Create your admin account interactively, so the password never sits in a file:
+   ```
+   docker compose exec webserver createsuperuser
+   ```
+   Then log in at `http://paperless.homelab`.
 3. Getting documents in. Any of these works:
    - Drag and drop into the web UI.
    - Drop files into `~/homelab/paperless/consume/` (handy from code-server or `scp`).
@@ -32,8 +38,15 @@ searchable at `http://paperless.homelab`.
      scans and uploads directly.
 4. Set up a few **tags** and **correspondents** (e.g. "utilities", "medical", "taxes").
    Paperless learns to auto-assign them as you go.
-5. Update the backup script on the lab from this repo (`scripts/restic-backup.sh`). It
-   now runs Paperless's exporter before each backup.
+5. Homepage tile: create an API token without printing it, then uncomment the
+   Paperless block in `stacks/homepage/config/services.yaml`:
+   ```
+   TOKEN=$(docker compose exec -T webserver python3 manage.py drf_create_token <your-user> | awk '{print $3}')
+   sed -i "s/^HOMEPAGE_VAR_PAPERLESS_TOKEN=.*/HOMEPAGE_VAR_PAPERLESS_TOKEN=$TOKEN/" ~/homelab/homepage/.env
+   ```
+6. The backup script (`scripts/restic-backup.sh`) already runs Paperless's exporter
+   before each backup once `~/homelab/paperless` exists. `pgdata` and `redisdata` are
+   excluded; the export is what gets restored.
 
 ## Verification
 
