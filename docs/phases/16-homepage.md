@@ -12,15 +12,20 @@ AdGuard, Paperless and Traefik. Pin it to your phone's home screen.
 
 ## Steps
 
-1. Review `stacks/homepage/config/services.yaml`. Remove tiles for anything you haven't
-   deployed yet. Otherwise they'll show as down, which is accurate but noisy.
+1. Review `stacks/homepage/config/services.yaml`. Tiles for stacks you haven't
+   deployed yet are commented out (Paperless, phase 19; RomM, phase 21): uncomment
+   each when you get there, or it would show as down.
 2. Copy the stack and create the secrets file:
    ```
    scp -r stacks/homepage homelab:~/homelab/
    ssh homelab
-   cd ~/homelab/homepage && cp .env.example .env && vim .env
+   cd ~/homelab/homepage && cp .env.example .env && chmod 600 .env && vim .env
    ```
    Fill in only the keys you have now. A blank key just shows an error on that widget.
+   The AdGuard login is `admin` plus `~/homelab/adguard/.admin-password` (phase 15).
+   For Jellyfin: **Dashboard → API Keys → +**, name it `homepage`, then
+   `docker compose up -d` to reload `.env` (env vars aren't hot-reloaded, unlike the
+   YAML). Homepage runs as uid 1000 (`PUID`/`PGID`) so `config/logs` stays yours.
 3. Start it:
    ```
    docker compose up -d
@@ -34,6 +39,7 @@ AdGuard, Paperless and Traefik. Pin it to your phone's home screen.
 - `http://home.homelab` loads, and every deployed service shows a green dot.
 - Stop a container (`docker stop dozzle`). Its dot turns red on refresh. Start it again.
 - The resources widget shows CPU, memory, temperature and both disks.
+- The AdGuard and Traefik widgets show numbers, not an error.
 
 ## Troubleshooting
 

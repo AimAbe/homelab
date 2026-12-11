@@ -60,8 +60,10 @@ homelab_stacks:
     dirs: [data]
   - name: homepage
     secrets: [.env]
+    dirs: [config]
   - name: diun
     secrets: [.env]
+    dirs: [data]
   - name: paperless
     secrets: [.env]
   - name: romm

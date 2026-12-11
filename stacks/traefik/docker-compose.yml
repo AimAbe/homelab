@@ -35,3 +35,9 @@ services:
     networks:
       - proxy
       - monitoring
+    labels:
+      # Pinned to a minor version, so Diun watches for new tags (v3.7, ...), not
+      # just a rebuilt v3.6. See phase 18.
+      - "diun.watch_repo=true"
+      - "diun.include_tags=^v3\\.[0-9]+$$"
+      - "diun.max_tags=5"

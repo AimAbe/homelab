@@ -13,13 +13,15 @@ read the release notes, update, verify in Grafana, roll back if needed.
 
 ## Steps
 
-1. Copy the stack and add the token:
+1. Copy the stack and add the bot token from phase 17:
    ```
-   scp -r stacks/diun homelab:~/homelab/
+   ssh homelab 'mkdir -p ~/homelab/diun/data'
+   scp stacks/diun/docker-compose.yml stacks/diun/.env.example homelab:~/homelab/diun/
    ssh homelab
-   cd ~/homelab/diun && cp .env.example .env && vim .env
+   cd ~/homelab/diun && cp .env.example .env && chmod 600 .env && vim .env
    docker compose up -d
    ```
+   Create `data/` first: Diun runs as uid 1000 so the nightly backup can read it.
 2. Weekly routine when the notification arrives:
    ```
    cd ~/homelab/<stack>
@@ -32,15 +34,19 @@ read the release notes, update, verify in Grafana, roll back if needed.
 ## Verification
 
 - `docker logs diun` shows the configured schedule and the containers it found.
-- Force a check now: `docker exec diun diun image list` lists watched images. To test
-  delivery, temporarily set `DIUN_WATCH_FIRSTCHECKNOTIF: "true"`, run
-  `docker compose up -d --force-recreate`, and you'll get a notification for every
-  image. Set it back afterwards.
+- `docker exec diun diun image list` lists watched images.
+- Test delivery without waiting for Saturday: `docker exec diun diun notif test`
+  sends one test message to `homelab-updates`. (Setting `DIUN_WATCH_FIRSTCHECKNOTIF`
+  also works, but sends one notification per image.)
 
 ## Notes
 
 - Almost everything here uses `:latest`, so Diun reports when the image behind
-  `latest` changes. Postgres in the Paperless stack is pinned to `16` on purpose.
+  `latest` changes. Images **pinned to a version** (Traefik `v3.6`, Loki `3.7`,
+  Alloy `v1.22.1`) would only be reported if that exact tag were rebuilt, so they
+  carry `diun.watch_repo=true` plus a `diun.include_tags` regex: Diun then reports
+  new version tags (for example `traefik:v3.7`). To upgrade, edit the pin in git and
+  redeploy. Add the same labels when you pin anything else. Postgres in the Paperless stack is pinned to `16` on purpose.
   Major Postgres upgrades need a dump/restore, so treat that notification as a
   planned task, not a routine pull.
 - **Graduating to Renovate:** once you're using Gitea Actions, Renovate can open
