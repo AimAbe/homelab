@@ -43,6 +43,16 @@
           version: 2  # Jellyfin 10.11+ dropped the /emby/ API prefix
           enableBlocks: true
           enableNowPlaying: true
+    - Audiobookshelf:
+        icon: audiobookshelf.png
+        href: http://books.homelab
+        description: Audiobooks, podcasts and ebooks
+        server: homelab-docker
+        container: audiobookshelf
+        widget:
+          type: audiobookshelf
+          url: http://audiobookshelf:80
+          key: "{{HOMEPAGE_VAR_AUDIOBOOKSHELF_KEY}}"
     # Phase 21: uncomment once RomM is deployed.
     #- RomM:
     #    icon: romm.png

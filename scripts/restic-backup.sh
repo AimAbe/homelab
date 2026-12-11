@@ -80,6 +80,9 @@ BACKUP_PATHS=(
   # Phase 21. The ROMs themselves live on the media drive and aren't backed up,
   # same as Jellyfin's media.
   "$HOME/homelab/romm"
+  # Phase 22. Books on the media drive aren't backed up either; config/ (users,
+  # progress) and metadata/backups (ABS's own nightly DB backup) are.
+  "$HOME/homelab/audiobookshelf"
 )
 
 EXISTING_PATHS=()
@@ -97,6 +100,8 @@ EXCLUDES=(
   --exclude "*/romm/mysql"           # covered by the dump above
   --exclude "*/romm/resources"       # box art, re-downloaded by a rescan
   --exclude "*/romm/redis-data"      # task cache, regenerable
+  --exclude "*/audiobookshelf/metadata/cache"  # resized covers etc., regenerable
+  --exclude "*/audiobookshelf/metadata/logs"
 )
 
 # --json --quiet prints a single summary line, kept for the metrics below.

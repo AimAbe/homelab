@@ -21,6 +21,7 @@ Kubernetes.** Spend real time operating the Compose stack before touching k3s.
 | 14 | Phase 16: Homepage + phase 18: Diun | `home.homelab` pinned to your phone; first Saturday update notification arrives |
 | 15 | Phase 19: Paperless-ngx | A scanned document is searchable, and shows up in `restic ls latest` |
 | 16 | Phase 21: RomM game library | `romm.homelab` loads on your phone; a game plays in the browser and its save survives a restart |
+| 16 | Phase 22: Audiobookshelf | An audiobook plays in the phone app and resumes where it left off on the laptop |
 | 17–20 | **Compose consolidation month(s)** — no new services. Break things on purpose and fix them *using the alerts and runbooks*, practice day-to-day `docker compose` operations, do the weekly Diun update routine, tune Grafana dashboards and alert thresholds, restore a backup as a drill. **Capstone: phase 20 — codify it all in Ansible, then do the rebuild drill** | Playbook second run reports `changed=0`; lab rebuilt from scratch with Ansible + restic |
 | 21+ | Phase 14: k3s, kubectl, Helm, kube-prometheus-stack | First `kubectl get nodes` over Tailscale |
 
@@ -35,6 +36,8 @@ Notes:
 - Weekend 16 (RomM, phase 21) was added later still. It comes after Paperless because
   it repeats the same database-backed pattern (pinned DB, healthcheck, dump before
   backup), so it doubles as practice.
+- Phase 22 (Audiobookshelf) was added after that, in the same weekend slot: it's a
+  single container that follows the Jellyfin pattern (uid 1000, media on the drive).
 - The consolidation stretch (17–20) is intentionally open-ended. A good signal you're
   ready for phase 14 is being able to add or change a service, verify it in Grafana/Loki,
   and back it up — all without looking anything up — and having rebuilt the lab once

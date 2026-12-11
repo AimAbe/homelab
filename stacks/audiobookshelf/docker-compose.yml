@@ -1,0 +1,35 @@
+# Audiobookshelf: audiobooks, podcasts and ebooks (EPUB/PDF reader), with progress
+# synced across the phone app and the browser. Books live on the media drive next to
+# Jellyfin's files (/mnt/media). See docs/phases/22-audiobookshelf.md.
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    restart: unless-stopped
+    # Run as the host user: ./config and ./metadata stay readable by the nightly
+    # backup, and files it writes to the media drive (podcast downloads, uploads)
+    # are owned by you. Pre-create config/ and metadata/ (the runbook does).
+    user: "1000:1000"
+    environment:
+      TZ: America/New_York
+    volumes:
+      # Users, libraries and listening progress (SQLite). Backed up.
+      - ./config:/config
+      # Covers, per-item metadata, ABS's own backups; metadata/cache is excluded
+      # from restic (regenerable).
+      - ./metadata:/metadata
+      - /mnt/media/audiobooks:/audiobooks
+      - /mnt/media/books:/books
+      - /mnt/media/podcasts:/podcasts
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.audiobookshelf.rule=Host(`books.homelab`)"
+      - "traefik.http.services.audiobookshelf.loadbalancer.server.port=80"

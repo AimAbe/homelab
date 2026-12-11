@@ -37,6 +37,7 @@ and rationale. Short version:
 | Observability | Prometheus, Grafana, node_exporter, cAdvisor, Loki |
 | Obsidian sync | Gitea + Obsidian Git plugin |
 | Media | Jellyfin |
+| Books | Audiobookshelf (audiobooks, podcasts, ebooks) |
 | Dev environment | tmux + neovim over SSH, plus code-server |
 | Backups | restic → external USB drive |
 | Internal DNS | AdGuard Home (`*.homelab` on every Tailscale device) |
@@ -51,7 +52,7 @@ and rationale. Short version:
 ## How to use this repo
 
 1. Work through `docs/phases/` in the order given by the pacing schedule (phases
-   15–21 were added later, so they come *before* k3s even though they're numbered
+   15–22 were added later, so they come *before* k3s even though they're numbered
    after it). Each phase is Goal → Prerequisites → Steps → Verification →
    Troubleshooting.
 2. Follow the suggested cadence in [`docs/pacing-schedule.md`](docs/pacing-schedule.md)
