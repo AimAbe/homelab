@@ -23,7 +23,7 @@ hand, so now you can read every task and know exactly what it does.
 
 | Role | Mirrors | Notes |
 |---|---|---|
-| `base` | Phase 3 | Packages, unattended-upgrades, lid switch, masked sleep targets |
+| `base` | Phase 3 | Packages, unattended-upgrades, lid switch, masked sleep targets, NVMe power-saving fix (reboot by hand) |
 | `ssh` | Phase 4 | sshd drop-in (`sshd_config.d/10-homelab.conf`), validated before restart |
 | `tailscale` | Phase 5 | Package only. `sudo tailscale up` login stays manual |
 | `firewall` | Phase 6 | UFW defaults, `tailscale0`, LAN SSH fallback |

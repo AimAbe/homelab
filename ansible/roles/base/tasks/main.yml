@@ -57,3 +57,24 @@
     - suspend.target
     - hibernate.target
     - hybrid-sleep.target
+
+# The NVMe SSD stopped responding on 2026-12-14 until a full power-off. Suspected
+# cause: a power-saving state it didn't wake from. Takes effect at the next reboot,
+# which is left to you. See docs/troubleshooting.md.
+- name: Create the GRUB drop-in directory
+  ansible.builtin.file:
+    path: /etc/default/grub.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Disable NVMe and PCIe power saving
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/nvme-power.cfg
+    content: |
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update GRUB

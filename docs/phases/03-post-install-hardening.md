@@ -39,12 +39,23 @@ drift out of date.
    ```
    sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
    ```
+6. Turn off NVMe and PCIe power saving. The lab's SSD stopped responding on 2026-12-14
+   and only came back after a full power-off; a power-saving state it didn't wake from is
+   the suspected (not proven) cause. Costs a little extra power and heat:
+   ```
+   sudo mkdir -p /etc/default/grub.d
+   echo 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT nvme_core.default_ps_max_latency_us=0 pcie_aspm=off pcie_port_pm=off"' | sudo tee /etc/default/grub.d/nvme-power.cfg
+   sudo update-grub && sudo reboot
+   ```
+   To undo it, delete that file, then run `sudo update-grub` and reboot.
 
 ## Verification
 
 - Close the lid with the machine powered and plugged in — it stays up (`ssh` still
   works from another machine).
 - `systemctl status sleep.target` shows `masked`.
+- `cat /sys/module/nvme_core/parameters/default_ps_max_latency_us` prints `0`, and
+  `cat /proc/cmdline` includes `pcie_aspm=off pcie_port_pm=off`.
 - `sudo unattended-upgrade --dry-run --debug` runs without error.
 
 ## Troubleshooting
