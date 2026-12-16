@@ -158,3 +158,24 @@ Then run it now rather than waiting for tonight:
 
 **Afterwards:** `restic snapshots` shows a new snapshot, and the Backups dashboard's
 "Last success" panel resets.
+
+---
+
+## Outside check (Healthchecks.io)
+
+**Means:** this one comes from Healthchecks.io, not Alertmanager. Either the pings
+stopped for 15 minutes (server, SSD, power or internet down), or the script reported a
+failure. Don't expect a matching ntfy alert, since ntfy may be down too.
+
+**Check:**
+1. The check's event log on healthchecks.io: a failure ping says what broke.
+2. `ping homelab`, then `ssh homelab`. No ping: check power and the internet connection.
+3. Ping works but SSH resets, or commands give `Input/output error`: the SSD has
+   dropped out. See `docs/troubleshooting.md`.
+4. SSH works: `journalctl -t heartbeat -n 20`, then run `~/bin/heartbeat.sh` by hand.
+
+**Fix:** a stopped container: `docker compose up -d` in its stack. SSD dropout: full
+power-off, as described in the troubleshooting table.
+
+**Afterwards:** Healthchecks.io reports the check is up within 5 minutes. After an SSD
+dropout, run a backup.

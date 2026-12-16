@@ -74,6 +74,29 @@ alert should answer "what do I do when this fires?" If one doesn't, fix the rule
 the runbook. Tune thresholds to what's actually normal for the T480. Check Grafana
 for a week first.
 
+### 4. Outside check (Healthchecks.io)
+
+Everything above runs on the lab, so it dies with the lab: on 2026-12-14 the SSD
+dropped out and no outside system noticed. `scripts/heartbeat.sh` reverses it. Every 5
+minutes it tests the SSD and the alerting containers, then pings Healthchecks.io,
+which alerts you when the pings stop.
+
+1. Sign up at https://healthchecks.io (the free plan is enough) and create a check
+   named `homelab`: simple schedule, **period 5 minutes, grace 10 minutes**.
+2. Under **Integrations**, keep email on. Don't point it at `ntfy.homelab`, which is
+   down exactly when this matters.
+3. Install the script and save the check's ping URL. Treat the URL as a secret:
+   ```
+   scp scripts/heartbeat.sh homelab:~/bin/
+   ssh homelab
+   (umask 077; echo 'https://hc-ping.com/<your-uuid>' > ~/.heartbeat-url)
+   ~/bin/heartbeat.sh && echo sent
+   ```
+4. `crontab -e`, and add:
+   ```
+   */5 * * * * $HOME/bin/heartbeat.sh 2>&1 | logger -t heartbeat
+   ```
+
 ## Verification
 
 - `http://alerts.homelab` loads. In Prometheus (via Grafana Explore or
@@ -91,6 +114,9 @@ for a week first.
   warning about the spaces.)
 - **Real drill:** `docker stop jellyfin`. About 2–7 minutes later you get
   *Container jellyfin is not running*. `docker start jellyfin` sends *Resolved:*.
+- **Outside check drill:** comment out the heartbeat line in `crontab -e`. About 15
+  minutes later Healthchecks.io emails you. Put the line back and it reports the check
+  is up again. Failures are logged: `journalctl -t heartbeat`.
 
 ## Troubleshooting
 
