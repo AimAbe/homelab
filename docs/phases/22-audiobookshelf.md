@@ -46,11 +46,47 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
    `homepage`. Put it in `~/homelab/homepage/.env` as `HOMEPAGE_VAR_AUDIOBOOKSHELF_KEY`,
    then `cd ~/homelab/homepage && docker compose up -d`.
 
+## Import a Humble Bundle library
+
+[humblebundle-downloader](https://github.com/xtream1101/humblebundle-downloader) pulls
+every ebook in the account straight onto the media drive. It signs in with the browser's
+session cookie, so there's no password to store.
+
+1. On the laptop, log in to humblebundle.com and open the dev tools (F12):
+   **Application → Cookies** in Chrome, **Storage → Cookies** in Firefox. Copy the value
+   of `_simpleauth_sess`. It works like a password: never commit it.
+2. On the lab, install the tool and check the free space:
+   ```
+   sudo apt install -y pipx
+   pipx install humblebundle-downloader
+   pipx ensurepath        # then log out and back in
+   df -h /mnt/media
+   ```
+3. Download as your normal user, **not** with `sudo`, so uid 1000 owns the files:
+   ```
+   mountpoint /mnt/media  # must say "is a mountpoint", or the books fill the SSD
+   read -rs HB            # paste the cookie, press Enter (nothing is shown)
+   hbd -s "$HB" --library-path /mnt/media/books --progress --platform ebook --exclude mobi
+   unset HB
+   ```
+   `--exclude mobi` skips the old Kindle copies and keeps EPUB and PDF.
+4. In ABS, open the *Ebooks* library and scan it.
+
+Files land in `Bundle Name/Book Title/`. That's one folder per book, as ABS wants, but
+the bundle name sits where the author should be. A book with no author in its own
+metadata shows the bundle as its author; fix it with **Match**.
+
+Run step 3 again after buying a bundle, with a fresh cookie if the old one has expired.
+Finished files are recorded in `/mnt/media/books/.cache.json` and skipped, so don't
+delete it. Moving a book to another folder is safe too. Add `--update` to also check for
+revised editions of books you already have.
+
 ## Verification
 
 - An audiobook plays in the phone app. Pause it, open it in the browser, and it resumes
   at the same spot.
 - An EPUB opens in the browser reader.
+- If you imported from Humble Bundle: a book from it opens in the *Ebooks* library.
 - The Homepage tile shows library counts.
 - After the next nightly run: `restic ls latest | grep audiobookshelf/config` lists
   the database.
@@ -63,6 +99,8 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
   Move them into a single `Author/Title/` folder and rescan.
 - **Wrong cover or metadata:** open the book → **Match** → pick the right result
   (Audible / Google Books / Open Library).
+- **`hbd` says "Unable to download user-data, cookies missing?":** the cookie expired or
+  was cut off when copied. Log in again and copy a fresh value.
 - **Restoring:** restore `~/homelab/audiobookshelf` from restic. Or, on a fresh
   install, use **Settings → Backups → Upload** with a file from `metadata/backups`.
   The books themselves are on the media drive and aren't in restic.
