@@ -103,11 +103,13 @@ Two scripts wrap it:
    other ebook format, so many comics arrive as both CBZ and PDF.
 6. When it finishes, scroll up and look for `Failed`. Run the script again until there are
    none: finished files are skipped.
-7. In ABS, open the *Ebooks* library and scan it.
+7. ABS picks up new files by itself. If some books are missing, open the *Ebooks* library
+   and scan it. Items that are only a ZIP file never appear, because ABS doesn't read those.
 
 Files land in `Bundle Name/Book Title/`. That's one folder per book, as ABS wants, but
 the bundle name sits where the author should be. A book with no author in its own
-metadata shows the bundle as its author; fix it with **Match**.
+metadata shows the bundle as its author; fix it with **Match**. Many comics that come only
+as PDF also arrive without a cover, which **Match** can add.
 
 Finished files are recorded in `/mnt/media/books/.cache.json`, so don't delete it. With it
 in place, you can move a downloaded book to an `Author/Title/` folder and it won't be
@@ -144,7 +146,9 @@ page in the Humble library.
   run the script again.
 - **"Failed to process bundle" for every bundle, or a Python traceback:** Humble may have
   changed its site again. Check the humble-bundler repo for a newer commit.
-- **Checksum warnings:** normal. Humble's catalog is out of date for some re-uploaded files.
+- **Checksum warnings, or a file size that differs from Humble's list:** normal. Humble's
+  catalog is out of date for some re-uploaded files. In the first import, 150 of 1,687 files
+  had a different size, and all 150 passed a check for damaged or cut-off files.
 - **Restoring:** restore `~/homelab/audiobookshelf` from restic. Or, on a fresh
   install, use **Settings → Backups → Upload** with a file from `metadata/backups`.
   The books themselves are on the media drive and aren't in restic.
