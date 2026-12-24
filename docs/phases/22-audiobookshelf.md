@@ -46,11 +46,87 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
    `homepage`. Put it in `~/homelab/homepage/.env` as `HOMEPAGE_VAR_AUDIOBOOKSHELF_KEY`,
    then `cd ~/homelab/homepage && docker compose up -d`.
 
+## Import a Humble Bundle library
+
+[humble-bundler](https://github.com/jeanhaley32/humble-bundler) downloads the ebooks and
+comics in the account straight onto the media drive. It signs in with the browser's session
+cookie, so there's no password to store. Humble rebuilt its site in November 2026, which
+broke the older `humblebundle-downloader` and its `_simpleauth_sess` cookie.
+
+Two scripts wrap it:
+
+- `scripts/humble-bundler-fixed.py` works around a crash on "No Content" entries and
+  retries the download-link requests that Humble often rejects.
+- `scripts/humble-download.sh` checks the mount, refuses to run twice at once, and starts
+  the download.
+
+1. Install the tool on the lab, pinned to a known commit, since it handles your session
+   cookie:
+   ```
+   sudo apt install -y pipx
+   pipx install git+https://github.com/jeanhaley32/humble-bundler.git@cc0eb1397e890cbab69b5c0fbfbf74de40de33a3
+   mkdir -p ~/bin ~/.config/humble-bundler
+   ```
+   Then copy the scripts from the laptop:
+   ```
+   scp scripts/humble-bundler-fixed.py scripts/humble-download.sh homelab:bin/
+   ssh homelab 'chmod +x ~/bin/humble-download.sh'
+   ```
+2. In the laptop's browser, log in to humblebundle.com and open the dev tools (F12):
+   **Application → Cookies** in Chrome, **Storage → Cookies** in Firefox. Find the cookie
+   whose name starts with `ory_session_`. It works like a password: never commit it.
+3. On the lab, save it as one line, `name=value`, with the full cookie name:
+   ```
+   read -rs HB            # paste ory_session_...=VALUE, press Enter (nothing is shown)
+   (umask 077; printf '%s\n' "$HB" > ~/.config/humble-bundler/cookie.txt); unset HB
+   chmod 600 ~/.config/humble-bundler/cookie.txt
+   ~/.local/bin/humble-bundler login-check -c ~/.config/humble-bundler/cookie.txt
+   ```
+   It should say `Logged in`.
+4. Check the space, and pick bundles if you don't want them all:
+   ```
+   df -h /mnt/media
+   ~/.local/bin/humble-bundler list -c ~/.config/humble-bundler/cookie.txt
+   ```
+   Comics are big: the first import here was 24 bundles and about 309 GB. To download only
+   some bundles, put their IDs in `~/.config/humble-bundler/missing-bundles.txt`, one per
+   line. Without that file, the script downloads everything.
+
+   **Leave out bundles you've already filed by hand.** The tool only recognises its own
+   folders and its cache, so it would download those books again as duplicates.
+5. Download in tmux, as your normal user and **not** with `sudo`, so uid 1000 owns the files:
+   ```
+   tmux new -s humble
+   ~/bin/humble-download.sh
+   ```
+   Detach with `Ctrl+B`, then `D`. It skips MOBI, the old Kindle format, and keeps every
+   other ebook format, so many comics arrive as both CBZ and PDF.
+6. When it finishes, scroll up and look for `Failed`. Run the script again until there are
+   none: finished files are skipped.
+7. ABS picks up new files by itself. If some books are missing, open the *Ebooks* library
+   and scan it. Items that are only a ZIP file never appear, because ABS doesn't read those.
+
+Files land in `Bundle Name/Book Title/`. That's one folder per book, as ABS wants, but
+the bundle name sits where the author should be. A book with no author in its own
+metadata shows the bundle as its author; fix it with **Match**. Many comics that come only
+as PDF also arrive without a cover, which **Match** can add.
+
+Finished files are recorded in `/mnt/media/books/.cache.json`, so don't delete it. With it
+in place, you can move a downloaded book to an `Author/Title/` folder and it won't be
+downloaded again.
+
+After buying a bundle, add its ID to `missing-bundles.txt` if you use that file, then run the
+script again, with a fresh cookie if the old one has expired.
+
+Bundles that only contain keys for another site have no files here. Redeem those from their
+page in the Humble library.
+
 ## Verification
 
 - An audiobook plays in the phone app. Pause it, open it in the browser, and it resumes
   at the same spot.
 - An EPUB opens in the browser reader.
+- If you imported from Humble Bundle: a book from it opens in the *Ebooks* library.
 - The Homepage tile shows library counts.
 - After the next nightly run: `restic ls latest | grep audiobookshelf/config` lists
   the database.
@@ -63,6 +139,16 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
   Move them into a single `Author/Title/` folder and rescan.
 - **Wrong cover or metadata:** open the book → **Match** → pick the right result
   (Audible / Google Books / Open Library).
+- **`humble-bundler` says "Not logged in":** the cookie expired, or its name or value was cut
+  off when copied. Log in again and save a fresh one (Humble step 3).
+- **"Signed url request was not accepted":** Humble rejected a request for download links. The
+  script retries. If it still ends in `Failed to process bundle`, that bundle was skipped, so
+  run the script again.
+- **"Failed to process bundle" for every bundle, or a Python traceback:** Humble may have
+  changed its site again. Check the humble-bundler repo for a newer commit.
+- **Checksum warnings, or a file size that differs from Humble's list:** normal. Humble's
+  catalog is out of date for some re-uploaded files. In the first import, 150 of 1,687 files
+  had a different size, and all 150 passed a check for damaged or cut-off files.
 - **Restoring:** restore `~/homelab/audiobookshelf` from restic. Or, on a fresh
   install, use **Settings → Backups → Upload** with a file from `metadata/backups`.
   The books themselves are on the media drive and aren't in restic.
