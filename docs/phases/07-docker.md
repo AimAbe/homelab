@@ -80,6 +80,31 @@ the directory structure this whole repo's `stacks/` assume.
    docker stop bypass-test
    ```
 
+6. **Make reboots reliable.** Docker starts containers early in the boot, which can go
+   wrong in two ways:
+   - `tailscale0` doesn't have its IP yet, so every container that publishes on `TS_IP`
+     (Traefik and AdGuard included) fails with `cannot assign requested address`, and
+     Docker doesn't retry it.
+   - The USB drive isn't mounted yet, so containers see an empty `/mnt/media`, and
+     anything they write there lands on the SSD.
+
+   The first setting lets Docker bind the address before it exists. The second makes
+   Docker wait for Tailscale and the drive, but still start if either one fails:
+   ```
+   echo 'net.ipv4.ip_nonlocal_bind = 1' | sudo tee /etc/sysctl.d/60-homelab-nonlocal-bind.conf
+   sudo sysctl -p /etc/sysctl.d/60-homelab-nonlocal-bind.conf
+   sudo mkdir -p /etc/systemd/system/docker.service.d
+   sudo tee /etc/systemd/system/docker.service.d/10-homelab-boot-order.conf > /dev/null <<'EOF'
+   [Unit]
+   Wants=tailscaled.service mnt-media.mount
+   After=tailscaled.service mnt-media.mount
+   EOF
+   sudo systemctl daemon-reload
+   ```
+   `mnt-media.mount` is the unit systemd creates from the `/mnt/media` line in
+   `/etc/fstab` (phase 12). Until that line exists, it's ignored. Neither setting
+   restarts Docker.
+
 ## Verification
 
 - `docker compose version` and `docker ps` both run without `sudo`.
@@ -88,6 +113,11 @@ the directory structure this whole repo's `stacks/` assume.
 - `ssh homelab 'echo $TS_IP'` (from the laptop) prints the lab's Tailscale address.
 - `sudo ss -tlnp | grep docker-proxy` never shows `0.0.0.0` or `[::]` for a stack
   port (only `100.x.y.z` or `127.0.0.1`).
+- `sysctl net.ipv4.ip_nonlocal_bind` prints `1`, and `systemctl show docker -p After`
+  lists `tailscaled.service` and `mnt-media.mount`.
+- Once stacks are running, reboot. Afterwards `docker ps -a --filter status=exited
+  --filter status=created` lists nothing you didn't stop yourself, and
+  `docker exec jellyfin ls /media` shows the library.
 
 ## Troubleshooting
 
@@ -97,8 +127,10 @@ the directory structure this whole repo's `stacks/` assume.
   without a bind address — see step 5. `ufw status` won't show it; check
   `sudo ss -tlnp` instead.
 - **Container fails to start with `cannot assign requested address`**: `TS_IP` points
-  at an address the host doesn't have (Tailscale down or IP changed) — check
-  `tailscale ip -4` and `echo $TS_IP`.
+  at an address the host doesn't have (Tailscale down or IP changed), and step 6 isn't
+  applied. Check `tailscale ip -4` and `echo $TS_IP`.
+- **Container is up but unreachable over Tailscale**: with step 6 applied, a wrong
+  `TS_IP` no longer causes an error. Compare `tailscale ip -4` with `echo $TS_IP`.
 - **`docker compose` not found**: confirms the plugin package
   (`docker-compose-plugin`) — the old standalone `docker-compose` (with a hyphen) binary
   is a different, older tool; this repo uses the `docker compose` (space) plugin syntax
