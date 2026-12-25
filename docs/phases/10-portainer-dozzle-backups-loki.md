@@ -52,9 +52,13 @@ Grafana).
    ```
    Named Docker volumes (Gitea's `gitea-data`, for one) live under `/var/lib/docker`,
    which the script can't read and doesn't list. Services whose data lives in a volume
-   get a dump step at the top of the script instead: Gitea via `gitea dump`, Paperless
-   via its exporter, RomM via `mariadb-dump`. A new service with a named volume needs
-   one too, or it isn't actually backed up.
+   get a dump step at the top of the script instead: Gitea via `gitea dump`, Portainer
+   via `docker cp`, Paperless via its exporter, RomM via `mariadb-dump`. A new service
+   with a named volume needs one too, or it isn't actually backed up.
+
+   If a dump fails (say, its container is stopped), the script still backs up everything
+   else, then exits with an error so BackupFailed fires. On Sundays it also runs
+   `restic check`, reading back 5% of the data to catch a failing drive.
    Create `/etc/systemd/system/restic-backup.service`:
    ```ini
    [Unit]

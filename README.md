@@ -4,9 +4,11 @@ A headless home lab built on a repurposed ThinkPad T480, accessible remotely ove
 Tailscale via CLI and web UIs — no port forwarding, nothing exposed to the open
 internet.
 
-Nothing has been built yet. This repo is the runbook: follow the phases in order,
-check off milestones as you go, and keep this repo updated (commit as you complete
-each phase) so it doubles as a record of what's actually running on the machine.
+**Status:** most of the lab is up and running. Still ahead: k3s (phase 14, deliberately
+last) and the [future projects](#future-projects).
+
+This repo is both the runbook and the record of what's running on the machine: the
+phases explain how each piece was built, and changes to the lab are committed here.
 
 ## Goals
 

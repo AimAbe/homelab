@@ -66,8 +66,8 @@ the directory structure this whole repo's `stacks/` assume.
    A device's Tailscale IP is stable, so a fixed value is fine. Docker Compose reads
    `TS_IP` from the environment (or from a `.env` file next to a stack's
    `docker-compose.yml`). Use the same pattern for any port you add yourself and never
-   publish a bare `"PORT:PORT"`. (AdGuard's DNS port 53 in phase 15 is the one
-   deliberate exception: LAN devices are meant to reach it.)
+   publish a bare `"PORT:PORT"`. AdGuard's DNS port 53 (phase 15) follows it too:
+   tailnet devices reach it through split DNS, and nothing on the LAN needs it.
 
    Quick demo of the problem and the fix:
    ```

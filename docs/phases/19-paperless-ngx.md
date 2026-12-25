@@ -38,11 +38,12 @@ searchable at `http://paperless.homelab`.
      scans and uploads directly.
 4. Set up a few **tags** and **correspondents** (e.g. "utilities", "medical", "taxes").
    Paperless learns to auto-assign them as you go.
-5. Homepage tile: create an API token without printing it, then uncomment the
-   Paperless block in `stacks/homepage/config/services.yaml`:
+5. Homepage tile (already enabled in `stacks/homepage/config/services.yaml`): create an
+   API token without printing it, then reload Homepage so it picks up the new `.env`:
    ```
    TOKEN=$(docker compose exec -T webserver python3 manage.py drf_create_token <your-user> | awk '{print $3}')
    sed -i "s/^HOMEPAGE_VAR_PAPERLESS_TOKEN=.*/HOMEPAGE_VAR_PAPERLESS_TOKEN=$TOKEN/" ~/homelab/homepage/.env
+   (cd ~/homelab/homepage && docker compose up -d)
    ```
 6. The backup script (`scripts/restic-backup.sh`) already runs Paperless's exporter
    before each backup once `~/homelab/paperless` exists. `pgdata` and `redisdata` are

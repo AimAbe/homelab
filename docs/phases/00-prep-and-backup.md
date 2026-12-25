@@ -25,7 +25,7 @@ Get the physical materials and safety nets in place before touching the T480's d
    Confirm by size/label which entry is the USB stick. Do not proceed until you're sure.
 4. Write the ISO (replace `/dev/sdX` with the confirmed device — this erases it):
    ```
-   sudo dd if=debian-12.x.x-amd64-netinst.iso of=/dev/sdX bs=4M status=progress oflag=sync
+   sudo dd if=debian-13.x.x-amd64-netinst.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
 5. Label and set aside the external backup drive — it isn't used until phase 10, but
    grab it now so it's not "a project for later."

@@ -42,10 +42,10 @@ read the release notes, update, verify in Grafana, roll back if needed.
 ## Notes
 
 - Almost everything here uses `:latest`, so Diun reports when the image behind
-  `latest` changes. Images **pinned to a version** (Traefik `v3.6`, Loki `3.7`,
+  `latest` changes. Images **pinned to a version** (Traefik `v3.8`, Loki `3.7`,
   Alloy `v1.22.1`) would only be reported if that exact tag were rebuilt, so they
   carry `diun.watch_repo=true` plus a `diun.include_tags` regex: Diun then reports
-  new version tags (for example `traefik:v3.7`). To upgrade, edit the pin in git and
+  new version tags (for example `traefik:v3.9`). To upgrade, edit the pin in git and
   redeploy. Add the same labels when you pin anything else. Postgres in the Paperless stack is pinned to `16` on purpose.
   Major Postgres upgrades need a dump/restore, so treat that notification as a
   planned task, not a routine pull.

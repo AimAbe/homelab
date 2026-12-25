@@ -9,7 +9,7 @@ export RESTIC_PASSWORD_FILE="$HOME/.restic-password"
 
 # Metrics for Prometheus, via node-exporter's textfile collector (mounted from this
 # directory). Two files: last_run is rewritten on every run, success or not, by the
-# EXIT trap; last_success only when the backup and prune both completed.
+# EXIT trap; last_success only when every step completed.
 METRICS_DIR="$HOME/homelab/monitoring/textfile"
 mkdir -p "$METRICS_DIR"
 RUN_START=$(date +%s)
@@ -33,39 +33,67 @@ restic_backup_duration_seconds $(( $(date +%s) - RUN_START ))"
 }
 trap on_exit EXIT
 
+# Dump steps. A failed one is recorded and the backup carries on, so one stopped
+# container can't cost every other service its nightly backup. The script still exits
+# non-zero at the end, which fires BackupFailed. Steps for stacks that aren't deployed
+# are skipped; a deployed stack whose container is down counts as a failure.
+# Each function chains with && because `set -e` is off inside `func || ...`.
+FAILURES=()
+fail() { FAILURES+=("$1"); echo "FAILED: $1" >&2; }
+deployed() { [ -f "$HOME/homelab/$1/docker-compose.yml" ]; }
+
 # Gitea (phase 9): repos, database and config live in the gitea-data named volume
 # under /var/lib/docker, which isn't readable here and isn't in BACKUP_PATHS. Dump it
 # into ~/homelab/gitea/dump, which is. Uncompressed tar so restic can deduplicate
 # unchanged repos between nights (a .zip changes every byte, every run).
-if docker ps --format '{{.Names}}' | grep -qx gitea; then
-  mkdir -p "$HOME/homelab/gitea/dump"
+dump_gitea() {
+  mkdir -p "$HOME/homelab/gitea/dump" &&
   docker exec -u git gitea sh -c 'cd /tmp && rm -f /tmp/gitea-dump.tar &&
-    gitea dump -c /data/gitea/conf/app.ini --type tar --file /tmp/gitea-dump.tar --tempdir /tmp' >/dev/null
-  docker cp gitea:/tmp/gitea-dump.tar "$HOME/homelab/gitea/dump/gitea-dump.tar"
+    gitea dump -c /data/gitea/conf/app.ini --type tar --file /tmp/gitea-dump.tar --tempdir /tmp' >/dev/null &&
+  docker cp gitea:/tmp/gitea-dump.tar "$HOME/homelab/gitea/dump/gitea-dump.tar" &&
   docker exec gitea rm -f /tmp/gitea-dump.tar
-fi
+}
+
+# Portainer (phase 10): users and settings live in a named volume too. This copies the
+# live files, so it isn't a guaranteed-consistent snapshot, but they rarely change.
+# Holds password hashes and keys, hence the umask.
+dump_portainer() {
+  local dir="$HOME/homelab/portainer/dump"
+  mkdir -p "$dir" &&
+  (umask 077; docker cp portainer:/data - > "$dir/portainer-data.tar.tmp") &&
+  mv "$dir/portainer-data.tar.tmp" "$dir/portainer-data.tar"
+}
 
 # Paperless (phase 19): export documents + metadata to a consistent, restorable
 # snapshot first. Backing up a live Postgres data dir isn't reliably restorable, so
 # the export is what actually gets backed up for Paperless.
-if [ -f "$HOME/homelab/paperless/docker-compose.yml" ]; then
+dump_paperless() {
   docker compose -f "$HOME/homelab/paperless/docker-compose.yml" \
     exec -T webserver document_exporter ../export
-fi
+}
 
 # RomM (phase 21): same idea — dump MariaDB to a file, back up the dump, not the
-# live database folder.
-if [ -f "$HOME/homelab/romm/docker-compose.yml" ]; then
+# live database folder. Written to a temp name first, so a failed dump doesn't
+# overwrite the last good one.
+dump_romm() {
   docker compose -f "$HOME/homelab/romm/docker-compose.yml" \
     exec -T romm-db sh -c \
-    'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm > /dump/romm.sql'
-fi
+    'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm > /dump/romm.sql.tmp &&
+     mv /dump/romm.sql.tmp /dump/romm.sql'
+}
+
+for service in gitea portainer paperless romm; do
+  if deployed "$service"; then
+    "dump_$service" || fail "$service dump"
+  fi
+done
 
 # What to back up: bind-mounted config/data under ~/homelab, plus the Obsidian
 # vault clone. Prometheus's own TSDB is excluded — it's high-churn and fully
 # regenerable by just re-scraping, not worth the backup size/time.
 BACKUP_PATHS=(
   "$HOME/homelab/gitea"
+  "$HOME/homelab/portainer"
   "$HOME/homelab/monitoring"
   "$HOME/homelab/traefik"
   "$HOME/homelab/jellyfin"
@@ -110,6 +138,19 @@ echo "$SUMMARY"
 
 # Retention: keep a week of dailies, a month of weeklies, half a year of monthlies.
 restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+
+# Sundays: verify the repository and read back a random 5% of its data, so a failing
+# drive shows up here rather than during a restore.
+if [ "$(date +%u)" = 7 ]; then
+  restic check --read-data-subset=5% || fail "restic check"
+fi
+
+# Everything that could be backed up has been. Stop here if any step failed: the EXIT
+# trap records the failure, and last_success stays old so BackupStale can fire too.
+if [ ${#FAILURES[@]} -gt 0 ]; then
+  printf 'Backup finished with problems: %s\n' "$(IFS=,; echo "${FAILURES[*]}")" >&2
+  exit 1
+fi
 
 SNAPSHOTS=$(restic snapshots --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
 REPO_BYTES=$(du -sb "$RESTIC_REPOSITORY" | cut -f1)

@@ -77,6 +77,6 @@ maintain per service.
   `monitoring` and `proxy`): Traefik picked the IP on a network it isn't on. The
   stack sets `--providers.docker.network=proxy` so it always uses the `proxy` one.
 - **`client version 1.24 is too old`** in `docker logs traefik`: Docker 29 dropped
-  old API versions; Traefik before v3.6.1 can't talk to it. The stack pins `v3.6`.
+  old API versions; Traefik before v3.6.1 can't talk to it. The stack pins `v3.8`.
 - **Two services fight over the same hostname**: each `Host()` rule must be unique;
   duplicate rules mean only one router wins unpredictably.
