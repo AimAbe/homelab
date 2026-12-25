@@ -12,14 +12,26 @@ networks:
     internal: true
 
 services:
-  # Least-privilege Docker API: only container list/inspect/logs + restart are allowed,
-  # instead of handing the agent the raw docker.sock.
+  # Two proxies, because POST + CONTAINERS on a single one would also allow creating
+  # containers, which amounts to root on the host. This one is read-only: list,
+  # inspect, logs.
   socket-proxy:
     image: tecnativa/docker-socket-proxy:latest
     container_name: homelab-agent-socket-proxy
     restart: unless-stopped
     environment:
       CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - agent-internal
+
+  # Allows only /containers/<name>/stop, restart and kill. No listing, no create.
+  restart-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: homelab-agent-restart-proxy
+    restart: unless-stopped
+    environment:
       POST: 1
       ALLOW_RESTARTS: 1
     volumes:
@@ -33,12 +45,16 @@ services:
     restart: unless-stopped
     depends_on:
       - socket-proxy
+      - restart-proxy
     environment:
       DOCKER_HOST: "tcp://socket-proxy:2375"
+      RESTART_DOCKER_HOST: "tcp://restart-proxy:2375"
       RESTARTABLE: "jellyfin,code-server"   # explicit allow-list for restart_container
       DISK_PATHS: "/host,/media"
     volumes:
-      - /:/host:ro
+      # An empty folder on the root disk: enough to report its free space, without
+      # exposing the host's files (.env secrets, SSH keys) to the agent.
+      - ./disk-probe:/host:ro
       - /mnt/media:/media:ro                # same media mount as stacks/jellyfin
     networks:
       - proxy

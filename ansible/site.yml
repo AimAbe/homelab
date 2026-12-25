@@ -23,5 +23,9 @@
       tags: [firewall]
     - role: docker     # phase 7
       tags: [docker]
-    - role: stacks     # phases 8-19
+    - role: storage    # phases 10 + 12 (mounts; needs backup_drive_uuid)
+      tags: [storage]
+    - role: stacks     # phases 8-22, except 14 and 20
       tags: [stacks]
+    - role: backup     # phase 10 (restic timer) + 17 (heartbeat)
+      tags: [backup]

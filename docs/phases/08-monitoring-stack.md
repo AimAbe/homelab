@@ -31,8 +31,9 @@ The canonical DevOps observability stack, running locally and reachable at
    ```
 4. Log into Grafana at `http://homelab:3000` (default `admin`/`admin`, change it when
    prompted).
-5. Add Prometheus as a data source: Connections → Data sources → Add data source →
-   Prometheus. **URL must be `http://prometheus:9090`** (the Docker service name) — not
+5. The Prometheus data source is provisioned from
+   `stacks/monitoring/grafana/provisioning/datasources/prometheus.yml`, so there's
+   nothing to add. If you ever add one by hand, **the URL must be `http://prometheus:9090`** (the Docker service name) — not
    `localhost`, which is the single most common mistake here (see
    `docs/troubleshooting.md`).
 6. Import dashboards by ID (Dashboards → New → Import):

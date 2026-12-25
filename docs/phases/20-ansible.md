@@ -28,10 +28,13 @@ hand, so now you can read every task and know exactly what it does.
 | `tailscale` | Phase 5 | Package only. `sudo tailscale up` login stays manual |
 | `firewall` | Phase 6 | UFW defaults, `tailscale0`, LAN SSH fallback |
 | `docker` | Phase 7 | Official Docker repo, Compose plugin, docker group |
-| `stacks` | Phases 8–19 | Creates shared networks, checks secrets exist, copies `stacks/`, `docker compose up` |
+| `storage` | Phases 10, 12 | Mounts the external drive and `/mnt/media`. Never formats. Skipped until `backup_drive_uuid` is set |
+| `stacks` | Phases 8–13, 15–19, 21–22 | Sets `TS_IP`, checks the media mount and secrets, creates shared networks, copies `stacks/`, `docker compose up`, restarts monitoring, Loki and ntfy if their files changed |
+| `backup` | Phases 10, 17 | restic script and nightly timer, heartbeat script and cron line. Each schedule needs its secret file first |
 
 Left manual on purpose: BIOS and OS install, SSH key creation, Tailscale login, restic
-repo init, and creating secret files (`.env`, auth files). Secrets never go in git.
+repo init, formatting drives, and creating secret files (`.env`, auth files,
+`~/.restic-password`, `~/.heartbeat-url`). Secrets never go in git.
 
 ## Steps
 
@@ -39,6 +42,7 @@ repo init, and creating secret files (`.env`, auth files). Secrets never go in g
    - `lab_user`: your Debian username on the lab
    - `lan_subnet`: your real LAN subnet (same as phase 6)
    - `homelab_stacks`: comment out anything you haven't deployed
+   - `backup_drive_uuid`: leave empty on the lab you built by hand; set it for a rebuild
 2. Test connectivity:
    ```
    cd ansible

@@ -22,8 +22,13 @@ Phone ──► chat client ──► hosted LLM ──► MCP server on T480 �
 
 - **MCP server** (`stacks/homelab-agent/`): Python + FastMCP, Streamable HTTP on port
   8000, routed by Traefik at `agent.homelab`.
-- **Least privilege:** talks to Docker through `docker-socket-proxy` (containers +
-  restart only), never the raw socket. Host filesystem mounted read-only.
+- **Least privilege:** never the raw Docker socket. Two `docker-socket-proxy` containers:
+  one read-only (list, inspect, logs), one that allows only stop, restart and kill.
+  Combining them would need `POST` + `CONTAINERS`, which also allows creating
+  containers, and that amounts to root on the host. For disk usage it gets an empty
+  folder on the root disk, not the host filesystem.
+- **Still sensitive:** inspect and logs can contain secrets, and the MCP server has no
+  login of its own. Sort out authentication before exposing it beyond the tailnet.
 - **Safe writes:** every write tool needs an allow-list entry *and* `confirm=True`,
   which the agent only sends after I explicitly agree.
 
