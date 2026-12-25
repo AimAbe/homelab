@@ -6,7 +6,9 @@ import docker
 from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("homelab", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
-client = docker.from_env()
+client = docker.from_env()   # read-only proxy
+# Separate proxy that allows only stop/restart/kill (see docker-compose.yml).
+restart_client = docker.DockerClient(base_url=os.environ["RESTART_DOCKER_HOST"])
 
 # Only these containers can be restarted. Keep this list short and explicit.
 RESTARTABLE = set(filter(None, os.getenv("RESTARTABLE", "").split(",")))
@@ -21,7 +23,7 @@ def container_status() -> list[dict]:
     for c in client.containers.list(all=True):
         health = c.attrs.get("State", {}).get("Health", {}).get("Status", "n/a")
         out.append({"name": c.name, "status": c.status, "health": health,
-                    "image": c.image.tags[0] if c.image.tags else c.image.short_id})
+                    "image": c.attrs.get("Config", {}).get("Image", "unknown")})
     return out
 
 
@@ -52,7 +54,7 @@ def restart_container(container: str, confirm: bool = False) -> str:
         return f"'{container}' is not on the restart allow-list."
     if not confirm:
         return f"Ask the user to confirm restarting '{container}', then call again with confirm=True."
-    client.containers.get(container).restart(timeout=30)
+    restart_client.api.restart(container, timeout=30)
     return f"Restarted '{container}'."
 
 
