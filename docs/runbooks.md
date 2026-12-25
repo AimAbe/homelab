@@ -98,8 +98,8 @@ hot.
 
 ## CriticalContainerMissing
 
-**Means:** one of the containers everything depends on (traefik, adguard, jellyfin,
-ntfy) isn't running.
+**Means:** one of the containers worth paging on (traefik, adguard, jellyfin, ntfy,
+gitea, paperless) isn't running.
 
 **Check:**
 1. `docker ps -a --filter name=<name>`: exited? Never created?
@@ -110,9 +110,12 @@ ntfy) isn't running.
 **Fix:** `cd ~/homelab/<stack> && docker compose up -d`, then confirm it in Homepage.
 
 **Impact notes:**
-- **adguard down** means DNS fails on every tailnet device. Fix this one first.
-- **traefik down** means all `*.homelab` URLs fail, but direct ports
-  (`homelab:3000`, `homelab:8080`) still work.
+- **adguard down** means `*.homelab` names stop resolving on every tailnet device.
+  Normal internet DNS keeps working, because of split DNS (phase 15). Plain
+  `homelab` may stop resolving too; if so, use the lab's Tailscale IP.
+- **traefik down** means all `*.homelab` URLs fail, but direct ports still work:
+  Grafana `homelab:3000`, Gitea `homelab:3001`, Jellyfin `homelab:8096`. (`homelab:8080`
+  is Traefik's own dashboard, so it's down too.)
 - **ntfy down** means *you won't get alerts at all*, including this one. Check Homepage
   occasionally.
 
@@ -150,8 +153,11 @@ its last run exited with an error (BackupFailed). New changes aren't protected.
 **Fix:**
 - Drive unplugged: plug it in, `sudo mount /mnt/backup`.
 - "repository is already locked": see `docs/troubleshooting.md`.
-- A dump step failed (Gitea, Paperless, RomM): that container is down or renamed.
-  Fix it, then run the backup by hand.
+- A dump step failed (Gitea, Portainer, Paperless, RomM): the journal says
+  `FAILED: <name> dump`. That container is probably down or renamed. Everything else
+  was still backed up. Fix it, then run the backup by hand.
+- `FAILED: restic check`: the repository may be damaged. Run `restic check` by hand, and
+  check the drive with `smartctl` before trusting old snapshots.
 
 Then run it now rather than waiting for tonight:
 `sudo systemctl start restic-backup.service`.
