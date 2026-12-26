@@ -23,6 +23,7 @@ phases explain how each piece was built, and changes to the lab are committed he
 - Alerting to my phone (Alertmanager + ntfy) and image update notices (Diun)
 - A searchable document archive (Paperless-ngx)
 - An organized game ROM library with in-browser play (RomM)
+- Automated show and movie library management (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent over PIA)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -39,6 +40,7 @@ and rationale. Short version:
 | Observability | Prometheus, Grafana, node_exporter, cAdvisor, Loki |
 | Obsidian sync | Gitea + Obsidian Git plugin |
 | Media | Jellyfin |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent (through PIA via Gluetun) |
 | Books | Audiobookshelf (audiobooks, podcasts, ebooks) |
 | Dev environment | tmux + neovim over SSH, plus code-server |
 | Backups | restic → external USB drive |
@@ -54,7 +56,7 @@ and rationale. Short version:
 ## How to use this repo
 
 1. Work through `docs/phases/` in the order given by the pacing schedule (phases
-   15–22 were added later, so they come *before* k3s even though they're numbered
+   15–23 were added later, so they come *before* k3s even though they're numbered
    after it). Each phase is Goal → Prerequisites → Steps → Verification →
    Troubleshooting.
 2. Follow the suggested cadence in [`docs/pacing-schedule.md`](docs/pacing-schedule.md)

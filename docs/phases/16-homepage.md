@@ -14,7 +14,7 @@ AdGuard, Paperless and Traefik. Pin it to your phone's home screen.
 
 1. Review `stacks/homepage/config/services.yaml`. Every tile is enabled, so comment out
    any stack you haven't deployed yet (Paperless, phase 19; RomM, phase 21;
-   Audiobookshelf, phase 22), or it will show as down. Restore each when you get there.
+   Audiobookshelf, phase 22; the five from phase 23), or it will show as down. Restore each when you get there.
 2. Copy the stack and create the secrets file:
    ```
    scp -r stacks/homepage homelab:~/homelab/
