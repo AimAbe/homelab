@@ -1,0 +1,129 @@
+# Seerr (requests), Sonarr (shows), Radarr (movies) and NZBGet (Usenet downloads),
+# with NZBGet's traffic going through PIA. Finished files land in Jellyfin's libraries on the
+# media drive. See docs/phases/23-media-automation.md.
+#
+# Only the download client is behind the VPN. Sonarr and Radarr just look up
+# metadata and search indexers, and Servarr advises against running them on a VPN.
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+
+volumes:
+  gluetun-data:   # server list cache, regenerable. Gluetun writes it as root, so a
+                  # bind mount here would be unreadable to the nightly backup.
+
+services:
+  gluetun:
+    # Pinned: `latest` follows the development branch, where v4 changes settings.
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TZ: America/New_York
+      VPN_SERVICE_PROVIDER: private internet access
+      VPN_TYPE: openvpn   # Gluetun has no built-in WireGuard support for PIA
+      OPENVPN_USER: ${PIA_USER:?set PIA_USER in .env}
+      OPENVPN_PASSWORD: ${PIA_PASSWORD:?set PIA_PASSWORD in .env}
+      SERVER_REGIONS: ${PIA_REGION:-US East}
+    volumes:
+      - gluetun-data:/gluetun
+    networks:
+      - proxy
+    labels:
+      # NZBGet shares this container's network, so its route has to live here.
+      - "traefik.enable=true"
+      - "traefik.http.routers.nzbget.rule=Host(`nzbget.homelab`)"
+      - "traefik.http.services.nzbget.loadbalancer.server.port=6789"
+      # Pinned to an exact version, so Diun watches for new tags. See phase 18.
+      - "diun.watch_repo=true"
+      - "diun.include_tags=^v3\\.[0-9]+\\.[0-9]+$$"
+      - "diun.max_tags=5"
+
+  nzbget:
+    image: nzbgetcom/nzbget:latest
+    container_name: nzbget
+    restart: unless-stopped
+    # No network of its own: if the VPN is down, NZBGet is offline, never direct.
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/New_York
+      # Applied on every start, overriding what the web UI saved.
+      NZBGET_USER: ${NZBGET_USER:?set NZBGET_USER in .env}
+      NZBGET_PASS: ${NZBGET_PASS:?set NZBGET_PASS in .env}
+    volumes:
+      - ./nzbget:/config
+      - /mnt/media/downloads:/downloads
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      PUID: "1000"   # files stay yours, and readable by Jellyfin and the backup
+      PGID: "1000"
+      TZ: America/New_York
+    volumes:
+      - ./sonarr:/config
+      # The whole drive as one mount, on purpose: with separate mounts for downloads
+      # and shows, every import would be a slow copy instead of an instant move.
+      - /mnt/media:/media
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.homelab`)"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/New_York
+    volumes:
+      - ./radarr:/config
+      - /mnt/media:/media   # one mount, same reason as Sonarr
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.radarr.rule=Host(`radarr.homelab`)"
+      - "traefik.http.services.radarr.loadbalancer.server.port=7878"
+
+  seerr:
+    # Runs as uid 1000 by itself, so there's no PUID here. Pre-create ./seerr.
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    init: true   # the image has no init process of its own
+    environment:
+      TZ: America/New_York
+      LOG_LEVEL: info
+    volumes:
+      - ./seerr:/app/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1"]
+      start_period: 20s
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.seerr.rule=Host(`requests.homelab`)"
+      - "traefik.http.services.seerr.loadbalancer.server.port=5055"

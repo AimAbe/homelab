@@ -59,6 +59,47 @@
         description: Game library
         server: homelab-docker
         container: romm
+    - Seerr:
+        icon: jellyseerr.png
+        href: http://requests.homelab
+        description: Request shows and movies
+        server: homelab-docker
+        container: seerr
+        widget:
+          type: seerr  # needs Homepage 1.11 or newer
+          url: http://seerr:5055
+          key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.homelab
+        description: Shows
+        server: homelab-docker
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+    - Radarr:
+        icon: radarr.png
+        href: http://radarr.homelab
+        description: Movies
+        server: homelab-docker
+        container: radarr
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+    - NZBGet:
+        icon: nzbget.png
+        href: http://nzbget.homelab
+        description: Usenet downloads (through PIA)
+        server: homelab-docker
+        container: nzbget
+        widget:
+          type: nzbget
+          url: http://gluetun:6789  # NZBGet shares Gluetun's network
+          username: "{{HOMEPAGE_VAR_NZBGET_USER}}"
+          password: "{{HOMEPAGE_VAR_NZBGET_PASS}}"
 
 - Services:
     - Paperless:

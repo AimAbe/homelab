@@ -20,6 +20,10 @@ stacks/romm/assets/
 stacks/romm/config/
 stacks/romm/resources/
 stacks/romm/redis-data/
+stacks/arr/sonarr/
+stacks/arr/radarr/
+stacks/arr/nzbget/
+stacks/arr/seerr/
 
 # Ansible
 ansible/*.retry
