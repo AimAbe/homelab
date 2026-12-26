@@ -57,7 +57,7 @@ homelab_stacks:
     dirs: [config, metadata]
   - name: arr
     secrets: [.env]
-    dirs: [sonarr, radarr, nzbget, seerr]
+    dirs: [sonarr, radarr, prowlarr, qbittorrent, seerr]
   - name: portainer-dozzle
     dir: portainer
   - name: code-server

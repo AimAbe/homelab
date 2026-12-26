@@ -22,7 +22,8 @@ stacks/romm/resources/
 stacks/romm/redis-data/
 stacks/arr/sonarr/
 stacks/arr/radarr/
-stacks/arr/nzbget/
+stacks/arr/prowlarr/
+stacks/arr/qbittorrent/
 stacks/arr/seerr/
 
 # Ansible

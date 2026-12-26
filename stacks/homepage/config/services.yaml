@@ -89,17 +89,27 @@
           type: radarr
           url: http://radarr:7878
           key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
-    - NZBGet:
-        icon: nzbget.png
-        href: http://nzbget.homelab
-        description: Usenet downloads (through PIA)
+    - Prowlarr:
+        icon: prowlarr.png
+        href: http://prowlarr.homelab
+        description: Search sources
         server: homelab-docker
-        container: nzbget
+        container: prowlarr
         widget:
-          type: nzbget
-          url: http://gluetun:6789  # NZBGet shares Gluetun's network
-          username: "{{HOMEPAGE_VAR_NZBGET_USER}}"
-          password: "{{HOMEPAGE_VAR_NZBGET_PASS}}"
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+    - qBittorrent:
+        icon: qbittorrent.png
+        href: http://qbittorrent.homelab
+        description: Downloads (through PIA)
+        server: homelab-docker
+        container: qbittorrent
+        widget:
+          type: qbittorrent
+          url: http://gluetun:8080  # qBittorrent shares Gluetun's network
+          username: "{{HOMEPAGE_VAR_QBITTORRENT_USER}}"
+          password: "{{HOMEPAGE_VAR_QBITTORRENT_PASS}}"
 
 - Services:
     - Paperless:

@@ -29,8 +29,8 @@
 | Update notices | Diun (over Renovate, for now) | Notify-only keeps updates deliberate; Renovate PRs are the upgrade once Gitea Actions CI exists |
 | Documents | Paperless-ngx | OCR + full-text search for household paperwork; trimmed (no Tika/Gotenberg) for 16 GB RAM |
 | Game library | RomM | Scans a folder-per-console ROM library, adds box art and metadata, plays older systems in the browser, and keeps saves on the lab; a second database-backed app after Paperless |
-| Media automation | Seerr, Sonarr, Radarr, NZBGet | One page for requests; files shows and movies into Jellyfin's libraries under consistent names |
-| VPN egress | Gluetun → PIA | Only NZBGet uses it, by sharing Gluetun's network, so a dropped tunnel takes it offline instead of leaking; the others stay direct, as Servarr advises |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent | One page for requests; files shows and movies into Jellyfin's libraries under consistent names |
+| VPN egress | Gluetun → PIA | Only qBittorrent uses it, by sharing Gluetun's network, so a dropped tunnel takes it offline instead of leaking; the others stay direct, as Servarr advises |
 | Config management | Ansible | Agentless (just SSH), readable YAML, the most common IaC tool for configuring hosts |
 | Docker API access | docker-socket-proxy for read-mostly tools | Homepage/Diun only get the API calls they need, instead of full root-equivalent access via `docker.sock` |
 
@@ -82,7 +82,7 @@
   diun/         → stacks/diun/docker-compose.yml
   paperless/    → stacks/paperless/docker-compose.yml
   romm/         → stacks/romm/docker-compose.yml
-  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, NZBGet, Gluetun)
+  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent, Gluetun)
   obsidian/     → vault clone (see phase 09)
 ```
 

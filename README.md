@@ -23,7 +23,7 @@ phases explain how each piece was built, and changes to the lab are committed he
 - Alerting to my phone (Alertmanager + ntfy) and image update notices (Diun)
 - A searchable document archive (Paperless-ngx)
 - An organized game ROM library with in-browser play (RomM)
-- Automated show and movie library management (Seerr, Sonarr, Radarr, NZBGet over PIA)
+- Automated show and movie library management (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent over PIA)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -40,7 +40,7 @@ and rationale. Short version:
 | Observability | Prometheus, Grafana, node_exporter, cAdvisor, Loki |
 | Obsidian sync | Gitea + Obsidian Git plugin |
 | Media | Jellyfin |
-| Media automation | Seerr, Sonarr, Radarr, NZBGet (through PIA via Gluetun) |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent (through PIA via Gluetun) |
 | Books | Audiobookshelf (audiobooks, podcasts, ebooks) |
 | Dev environment | tmux + neovim over SSH, plus code-server |
 | Backups | restic → external USB drive |
