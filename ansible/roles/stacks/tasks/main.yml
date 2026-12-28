@@ -3,6 +3,35 @@
 # The repo is the source of truth: edit compose files here, commit, re-run.
 # Secrets (.env, auth files) live only on the lab machine and are never touched.
 
+# Without this, a `docker compose up` typed by hand on a rebuilt lab would publish on
+# 127.0.0.1 only (phase 7 step 5).
+- name: Set TS_IP for every login
+  ansible.builtin.lineinfile:
+    path: /etc/environment
+    regexp: "^TS_IP="
+    line: "TS_IP={{ ansible_facts['tailscale0']['ipv4']['address'] }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+# If the drive isn't mounted, Docker would create an empty root-owned /mnt/media on the
+# SSD and Jellyfin, RomM and Audiobookshelf would start with empty libraries.
+- name: Check that the media drive is mounted
+  ansible.builtin.command: mountpoint -q /mnt/media
+  register: stacks_media_mount
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Stop if the media drive isn't mounted
+  ansible.builtin.assert:
+    that: stacks_media_mount.rc == 0
+    fail_msg: >-
+      /mnt/media isn't mounted. Plug in the drive and run `sudo mount /mnt/media`, or set
+      backup_drive_uuid in group_vars/lab.yml and run the `storage` tag (see phase 12).
+    quiet: true
+
 - name: Create shared Docker networks
   community.docker.docker_network:
     name: "{{ item }}"
@@ -35,6 +64,7 @@
     owner: "{{ lab_user }}"
     group: "{{ lab_user }}"
     mode: preserve
+  register: stacks_copied
   loop: "{{ homelab_stacks }}"
   loop_control:
     label: "{{ item.name }}"
@@ -62,3 +92,18 @@
   loop: "{{ homelab_stacks }}"
   loop_control:
     label: "{{ item.name }}"
+
+# Restarting re-reads the config, and picks up the new file: Ansible replaces files
+# instead of editing them, so a running container still sees the old one.
+- name: Restart stacks whose files changed
+  community.docker.docker_compose_v2:
+    project_src: "{{ homelab_dir }}/{{ item.item.dir | default(item.item.name) }}"
+    state: restarted
+  environment:
+    TS_IP: "{{ ansible_facts['tailscale0']['ipv4']['address'] }}"
+  when:
+    - item.item.restart_on_change | default(false)
+    - item is changed
+  loop: "{{ stacks_copied.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

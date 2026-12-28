@@ -1,0 +1,34 @@
+---
+# Mirrors scripts/restic-init.md step 1 and phase 12 step 1: the external drive on
+# /mnt/backup, with its media folder bind-mounted on /mnt/media. Never formats
+# anything. Off until `backup_drive_uuid` is set, so a lab whose /etc/fstab was
+# written by hand is left alone.
+- name: Manage the external drive
+  when: backup_drive_uuid | length > 0
+  block:
+    - name: Mount the backup drive
+      ansible.posix.mount:
+        path: /mnt/backup
+        src: "UUID={{ backup_drive_uuid }}"
+        fstype: ext4
+        opts: defaults,noatime,nofail,x-systemd.device-timeout=10s
+        dump: "0"
+        passno: "2"
+        state: mounted
+
+    - name: Create the folders on the backup drive
+      ansible.builtin.file:
+        path: "/mnt/backup/{{ item }}"
+        state: directory
+        owner: "{{ lab_user }}"
+        group: "{{ lab_user }}"
+        mode: "0755"
+      loop: [restic-repo, storage, storage/media]
+
+    - name: Bind-mount the media folder
+      ansible.posix.mount:
+        path: /mnt/media
+        src: /mnt/backup/storage/media
+        fstype: none
+        opts: bind,nofail,x-systemd.requires-mounts-for=/mnt/backup
+        state: mounted

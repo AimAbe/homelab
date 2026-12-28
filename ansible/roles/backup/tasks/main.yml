@@ -1,0 +1,106 @@
+---
+# Mirrors phase 10 (restic script + nightly timer) and phase 17 step 4 (heartbeat).
+# Secrets stay manual: ~/.restic-password (with `restic init`) and ~/.heartbeat-url.
+# Each schedule is only switched on once its secret exists.
+- name: Install restic and cron
+  ansible.builtin.apt:
+    name: [restic, cron]
+    state: present
+
+- name: Create ~/bin
+  ansible.builtin.file:
+    path: "{{ lab_home }}/bin"
+    state: directory
+    owner: "{{ lab_user }}"
+    group: "{{ lab_user }}"
+    mode: "0755"
+
+- name: Copy the backup and heartbeat scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/{{ item }}"
+    dest: "{{ lab_home }}/bin/{{ item }}"
+    owner: "{{ lab_user }}"
+    group: "{{ lab_user }}"
+    mode: "0755"
+  loop: [restic-backup.sh, heartbeat.sh]
+
+- name: Install the restic-backup service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/restic-backup.service
+    content: |
+      [Unit]
+      Description=restic backup of homelab config/data
+      # Fail loudly if the backup drive isn't mounted, rather than running without it.
+      RequiresMountsFor=/mnt/backup
+      After=docker.service
+
+      [Service]
+      Type=oneshot
+      ExecStart={{ lab_home }}/bin/restic-backup.sh
+      User={{ lab_user }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd for backups
+
+- name: Install the restic-backup timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/restic-backup.timer
+    content: |
+      [Unit]
+      Description=Nightly restic backup
+
+      [Timer]
+      OnCalendar=*-*-* 03:30
+      RandomizedDelaySec=15m
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd for backups
+
+- name: Reload systemd now if a unit changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Look for the secrets the schedules need
+  ansible.builtin.stat:
+    path: "{{ lab_home }}/{{ item }}"
+  register: backup_secrets
+  loop: [.restic-password, .heartbeat-url]
+
+- name: Say which schedules are still off
+  ansible.builtin.debug:
+    msg: "~/{{ item.item }} is missing, so its schedule was not enabled. See phase 10 (restic) or phase 17 step 4 (heartbeat), then re-run."
+  when: not item.stat.exists
+  loop: "{{ backup_secrets.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Enable the nightly backup timer
+  ansible.builtin.systemd_service:
+    name: restic-backup.timer
+    enabled: true
+    state: started
+  when: backup_secrets.results[0].stat.exists
+
+# A line added by hand in phase 17 has no Ansible marker, and the cron module would add
+# a second one next to it. So add the line only if no heartbeat line exists.
+- name: Read the lab user's crontab
+  ansible.builtin.command: "crontab -l -u {{ lab_user }}"
+  register: backup_crontab
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Schedule the heartbeat every 5 minutes
+  ansible.builtin.cron:
+    name: homelab heartbeat
+    user: "{{ lab_user }}"
+    minute: "*/5"
+    job: "$HOME/bin/heartbeat.sh 2>&1 | logger -t heartbeat"
+  when:
+    - backup_secrets.results[1].stat.exists
+    - "'heartbeat.sh' not in (backup_crontab.stdout | default(''))"

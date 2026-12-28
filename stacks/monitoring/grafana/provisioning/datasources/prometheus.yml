@@ -1,0 +1,12 @@
+# Prometheus data source for Grafana (phase 8). Provisioned so the dashboards in git
+# have data after a rebuild. Grafana matches data sources by name, so this takes over
+# one already added by hand as "prometheus" (the name Grafana suggests). No `uid` here,
+# so that one keeps the uid its imported dashboards point at.
+apiVersion: 1
+datasources:
+  - name: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
