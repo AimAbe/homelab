@@ -9,6 +9,41 @@
     components: [stable]
     signed_by: https://download.docker.com/linux/debian/gpg
 
+# Boot order. Both files go in before Docker is installed, so they apply from its
+# first start. On a lab that's already running, nothing restarts: the sysctl applies
+# at once, the drop-in at the next boot. See phase 7 step 6.
+- name: Let services bind the Tailscale IP before tailscale0 has it
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/60-homelab-nonlocal-bind.conf
+    content: |
+      # Managed by Ansible (ansible/roles/docker), see docs/phases/07-docker.md
+      net.ipv4.ip_nonlocal_bind = 1
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl settings
+
+- name: Create the docker.service drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Start Docker after Tailscale and the media drive
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/10-homelab-boot-order.conf
+    content: |
+      # Managed by Ansible (ansible/roles/docker), see docs/phases/07-docker.md
+      [Unit]
+      Wants=tailscaled.service mnt-media.mount
+      After=tailscaled.service mnt-media.mount
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
 - name: Install Docker Engine and Compose plugin
   ansible.builtin.apt:
     name:
