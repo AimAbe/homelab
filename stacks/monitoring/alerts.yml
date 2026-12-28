@@ -38,6 +38,24 @@ groups:
           description: "{{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free. Services will start failing writes soon."
           runbook_url: "https://github.com/AimAbe/homelab/blob/main/docs/runbooks.md#diskspacelow"
 
+      # node-exporter reads the host's mount table, so a dropped drive's series simply
+      # disappears, and DiskSpaceLow goes quiet with it. On 2026-12-28 the USB drive
+      # dropped while the lab stayed up on battery, and Jellyfin still said "healthy".
+      # The `up` clause leaves a dead node-exporter to TargetDown.
+      - alert: DriveNotMounted
+        expr: |
+          (
+            absent(node_filesystem_size_bytes{mountpoint="/mnt/backup"})
+            or absent(node_filesystem_size_bytes{mountpoint="/mnt/media"})
+          ) and on() up{job="node-exporter"} == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.mountpoint }} is not mounted"
+          description: "{{ $labels.mountpoint }} has been missing for 2+ minutes. Media apps may show empty libraries, and backups can't run without /mnt/backup. Don't run library scans."
+          runbook_url: "https://github.com/AimAbe/homelab/blob/main/docs/runbooks.md#drivenotmounted"
+
       - alert: HighMemoryUsage
         expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.90
         for: 10m

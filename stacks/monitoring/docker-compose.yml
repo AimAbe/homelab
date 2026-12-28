@@ -57,7 +57,7 @@ services:
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/rootfs:ro
+      - /:/rootfs:ro,rslave   # rslave: follow host mounts/unmounts while running
       # *.prom files written by scripts/restic-backup.sh (backup age, size, result)
       - ./textfile:/textfile:ro
     command:

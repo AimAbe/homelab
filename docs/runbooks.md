@@ -51,6 +51,37 @@ cleaning by hand.
 
 ---
 
+## DriveNotMounted
+
+**Means:** `/mnt/backup` or `/mnt/media` has been unmounted for 2+ minutes. They're the
+same USB drive (`/mnt/media` is a bind mount of a folder on it), so expect both.
+Audiobookshelf, RomM and Jellyfin keep running, and can look healthy, with no files.
+Backups can't run.
+
+**Until it's fixed:** no library scans or "remove missing" cleanups, and don't copy
+anything into `/mnt/media`: it would land on the SSD.
+
+**Check:**
+1. The drive itself: power, light, cable. A power cut can drop it while the T480 stays
+   up on battery (likely what happened on 2026-12-28).
+2. `lsblk -f`: is the drive listed? Note its partition, which may no longer be `sda1`.
+3. `sudo journalctl -k --since today | grep -iE 'usb|sd[a-z]|I/O error'`: when and why it
+   dropped.
+
+**Fix:** once `lsblk` lists it, either reboot (simplest, worked on 2026-12-28), or:
+1. `docker stop audiobookshelf romm jellyfin homepage`
+2. `findmnt /mnt/backup /mnt/media` must print nothing. Then `sudo fsck /dev/<partition>`.
+   If it says the device is in use, stop and reboot instead.
+3. `sudo mount /mnt/backup && sudo mount /mnt/media`
+4. `docker start audiobookshelf romm jellyfin homepage`. The restart matters: a running
+   container keeps its old, dead view of the drive.
+
+**Afterwards:** `docker exec jellyfin ls /media` lists real folders. If the drive was out
+overnight, run `sudo systemctl start restic-backup.service`. If it drops again without a
+power cut, check it with `smartctl`.
+
+---
+
 ## HighMemoryUsage
 
 **Means:** over 90% of 16 GB in use for 10+ minutes. Swapping or the OOM killer may
