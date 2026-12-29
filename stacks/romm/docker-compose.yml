@@ -56,6 +56,10 @@ services:
       - ./config:/romm/config            # config.yml
       - ./resources:/romm/resources      # downloaded box art and metadata (regenerable)
       - ./redis-data:/redis-data         # task queue cache (regenerable)
+    ports:
+      # Only for `tailscale serve`, which adds HTTPS (phase 21 step 9): in-browser PSP
+      # needs a secure page. Everything else goes through Traefik.
+      - "127.0.0.1:8091:8080"
     networks:
       - romm
       - proxy
