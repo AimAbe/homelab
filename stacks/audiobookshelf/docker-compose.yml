@@ -1,6 +1,6 @@
 # Audiobookshelf: audiobooks, podcasts and ebooks (EPUB/PDF reader), with progress
-# synced across the phone app and the browser. Books live on the media drive next to
-# Jellyfin's files (/mnt/media). See docs/phases/22-audiobookshelf.md.
+# synced across the phone app and the browser. Audiobooks live on the internal SSD,
+# ebooks and podcasts on the media drive (/mnt/media). See docs/phases/22-audiobookshelf.md.
 
 networks:
   proxy:
@@ -24,7 +24,7 @@ services:
       # Covers, per-item metadata, ABS's own backups; metadata/cache is excluded
       # from restic (regenerable).
       - ./metadata:/metadata
-      - /mnt/media/audiobooks:/audiobooks
+      - /home/aimen/media/audiobooks:/audiobooks
       - /mnt/media/books:/books
       - /mnt/media/podcasts:/podcasts
     networks:

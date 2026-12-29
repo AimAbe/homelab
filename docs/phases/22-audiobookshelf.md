@@ -4,8 +4,9 @@
 
 One place for audiobooks, podcasts and ebooks at `http://books.homelab`, with listening
 and reading progress synced between the phone app and the browser. It's the "books"
-counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, config under
-`~/homelab`).
+counterpart to Jellyfin: same pattern (uid 1000, config under `~/homelab`). Audiobooks
+are on the internal SSD in `~/media/audiobooks`; ebooks and podcasts are on the media
+drive.
 
 ## Prerequisites
 
@@ -14,9 +15,9 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
 
 ## Steps
 
-1. Create the library folders on the media drive, then copy and start the stack:
+1. Create the library folders, then copy and start the stack:
    ```
-   ssh homelab 'mkdir -p /mnt/media/{audiobooks,books,podcasts}'
+   ssh homelab 'mkdir -p ~/media/audiobooks /mnt/media/{books,podcasts}'
    scp -r stacks/audiobookshelf homelab:~/homelab/
    ssh homelab 'cd ~/homelab/audiobookshelf && mkdir -p config metadata && docker compose up -d'
    ```
@@ -33,11 +34,11 @@ counterpart to Jellyfin: same pattern (uid 1000, files on the media drive, confi
    SQLite file.
 5. Add books. Folder layout matters: ABS treats **one folder as one book**:
    ```
-   /mnt/media/audiobooks/Author Name/Book Title/*.m4b (or *.mp3)
-   /mnt/media/audiobooks/Author Name/Series Name/Book 1 - Title/*.mp3
+   ~/media/audiobooks/Author Name/Book Title/*.m4b (or *.mp3)
+   ~/media/audiobooks/Author Name/Series Name/Book 1 - Title/*.mp3
    /mnt/media/books/Author Name/Book Title/book.epub
    ```
-   From the laptop: `rsync -avP "Book Title/" "homelab:/mnt/media/audiobooks/Author/Book Title/"`.
+   From the laptop: `rsync -avP "Book Title/" "homelab:media/audiobooks/Author/Book Title/"`.
    Or upload in the web UI (**Upload** in the top bar).
 6. Phone: install the **Audiobookshelf** app (or the third-party **ShelfPlayer**) and
    connect it to `http://books.homelab`. Download books for offline listening before
@@ -134,7 +135,8 @@ page in the Humble library.
 ## Troubleshooting
 
 - **Library scan finds nothing / "permission denied":** the folders under `/mnt/media`
-  must be owned by uid 1000 (`ls -ln /mnt/media`). Fix with `chown -R 1000:1000`.
+  and `~/media` must be owned by uid 1000 (`ls -ln /mnt/media ~/media`). Fix with
+  `chown -R 1000:1000`.
 - **Chapters split into separate books:** the files aren't in one folder per book.
   Move them into a single `Author/Title/` folder and rescan.
 - **Wrong cover or metadata:** open the book → **Match** → pick the right result
@@ -151,4 +153,5 @@ page in the Humble library.
   had a different size, and all 150 passed a check for damaged or cut-off files.
 - **Restoring:** restore `~/homelab/audiobookshelf` from restic. Or, on a fresh
   install, use **Settings → Backups → Upload** with a file from `metadata/backups`.
-  The books themselves are on the media drive and aren't in restic.
+  The books themselves aren't in restic: audiobooks are only on the internal SSD
+  (`~/media/audiobooks`), ebooks and podcasts only on the media drive.
