@@ -55,8 +55,10 @@ repo init, formatting drives, and creating secret files (`.env`, auth files,
    On a machine you built by hand, this should show very few changes. Each change is
    either drift (something you did by hand differently) or a gap in the playbook.
    Investigate each one before running for real.
-4. Apply:
+4. Apply. On a lab that's already running, do the `docker` tag first: it lets containers
+   start before Tailscale has its IP, and the full run may upgrade both at once.
    ```
+   ansible-playbook site.yml --tags docker --ask-become-pass
    ansible-playbook site.yml --ask-become-pass
    ```
 5. Run it again. The second run should report **`changed=0`**. That's idempotency, and
