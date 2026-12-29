@@ -17,7 +17,8 @@ services:
       # user): a fresh named volume here is root-owned and code-server crash-loops on
       # EACCES. Under ~/homelab/code-server, so the nightly restic backup covers it.
       - ./data:/home/coder/.local/share/code-server
-      - ${HOME}/homelab:/home/coder/homelab
+      # ~/homelab. Not ${HOME}: Ansible runs Compose as root, where that is /root.
+      - ..:/home/coder/homelab
     networks:
       - proxy
     labels:
