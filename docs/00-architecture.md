@@ -5,9 +5,14 @@
 - ThinkPad T480, running headless (lid closed, external power)
 - Intel UHD 620 iGPU — usable for light hardware-accelerated video transcoding
   (Jellyfin), not much else
-- Internal storage is the OS + Docker volumes; plan on at least one external USB drive
-  for backups, and ideally a second (or a large enough single drive, partitioned) for
-  the Jellyfin media library
+- Internal 512 GB NVMe SSD: the OS, Docker volumes and app config, and (since
+  2026-12-28) the audiobooks in `~/media/audiobooks`
+- One external USB drive mounted at `/mnt/backup`. It holds the restic repository *and*
+  the media library: `/mnt/media` is a bind mount of `/mnt/backup/storage/media`
+  (phase 12). That makes it a single point of failure for both media and backups.
+- Storage is the current constraint: the USB drive reached 94% full in late December
+  2026, which is why audiobooks moved to the SSD. A larger drive enclosure or a small
+  NAS is under consideration; nothing is decided yet.
 
 ## Decisions and rationale
 
@@ -30,7 +35,11 @@
 | Documents | Paperless-ngx | OCR + full-text search for household paperwork; trimmed (no Tika/Gotenberg) for 16 GB RAM |
 | Game library | RomM | Scans a folder-per-console ROM library, adds box art and metadata, plays older systems in the browser, and keeps saves on the lab; a second database-backed app after Paperless |
 | Config management | Ansible | Agentless (just SSH), readable YAML, the most common IaC tool for configuring hosts |
-| Docker API access | docker-socket-proxy for read-mostly tools | Homepage/Diun only get the API calls they need, instead of full root-equivalent access via `docker.sock` |
+| Docker API access | docker-socket-proxy for read-mostly tools | Homepage/Diun only get the API calls they need, instead of full root-equivalent access via `docker.sock`; the homelab agent gets two proxies, one read-only and one that can only stop/restart/kill, so it can never create containers |
+| Outside check | cron `scripts/heartbeat.sh` → Healthchecks.io | Alerting runs on the lab, so it went down with the SSD on 2026-12-14; an outside dead man's switch alerts when the pings stop (phase 17) |
+| Boot ordering | `ip_nonlocal_bind` + `docker.service` after `tailscaled` and `mnt-media.mount` | Without it, a reboot can leave Tailscale-bound containers stopped and media apps looking at an empty folder (phase 7, step 6) |
+| HTTPS (where required) | `tailscale serve` → RomM on `127.0.0.1:8091` | RomM's PSP emulator needs a secure page; everything else stays plain HTTP inside the tailnet (phase 21, step 9) |
+| Media automation (in review) | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent; only qBittorrent behind PIA via Gluetun | Shares Gluetun's network, so a dropped tunnel takes it offline instead of leaking; PR 26, not yet deployed |
 
 ## Network / access model
 
@@ -43,8 +52,8 @@
                       │    │       │                        │
                       │    │       ▼                        │
                       │    │  sshd (key-only)                │
-                      │    │  Traefik :80 ──► grafana.homelab, gitea.homelab, │
-                      │    │                   jellyfin.homelab, code.homelab │
+                      │    │  Traefik :80 ──► grafana, gitea, jellyfin, code, │
+                      │    │                   books, romm, home, ... .homelab│
                       │    │  Docker network(s) for each Compose stack       │
                       └───►│  UFW: LAN SSH fallback on the physical subnet   │
                           └─────────────────────────────┘
@@ -80,6 +89,7 @@
   diun/         → stacks/diun/docker-compose.yml
   paperless/    → stacks/paperless/docker-compose.yml
   romm/         → stacks/romm/docker-compose.yml
+  audiobookshelf/ → stacks/audiobookshelf/docker-compose.yml
   obsidian/     → vault clone (see phase 09)
 ```
 
