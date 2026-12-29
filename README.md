@@ -4,8 +4,14 @@ A headless home lab built on a repurposed ThinkPad T480, accessible remotely ove
 Tailscale via CLI and web UIs — no port forwarding, nothing exposed to the open
 internet.
 
-**Status:** most of the lab is up and running. Still ahead: k3s (phase 14, deliberately
-last) and the [future projects](#future-projects).
+**Status (2026-12-29):** most of the lab is up and running, through phase 22
+(Audiobookshelf, with the Humble Bundle ebooks and Audible audiobooks imported). In
+review: phase 23 media automation (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent, PR 26).
+Open issue: storage, since the USB drive reached 94% full and audiobooks moved to the SSD.
+Still ahead: k3s (phase 14, deliberately last) and the [future projects](#future-projects).
+
+Preparing for an interview? [`docs/interview-prep.md`](docs/interview-prep.md) turns this
+repo into talking points, incident stories and practice questions.
 
 This repo is both the runbook and the record of what's running on the machine: the
 phases explain how each piece was built, and changes to the lab are committed here.
@@ -23,6 +29,7 @@ phases explain how each piece was built, and changes to the lab are committed he
 - Alerting to my phone (Alertmanager + ntfy) and image update notices (Diun)
 - A searchable document archive (Paperless-ngx)
 - An organized game ROM library with in-browser play (RomM)
+- Audiobooks, podcasts and ebooks with synced progress (Audiobookshelf)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -45,6 +52,7 @@ and rationale. Short version:
 | Internal DNS | AdGuard Home (`*.homelab` on every Tailscale device) |
 | Dashboard | Homepage |
 | Alerting | Prometheus rules → Alertmanager → ntfy (phone), with runbooks |
+| Outside check | cron heartbeat → Healthchecks.io, for when the lab itself is down |
 | Update notices | Diun → ntfy |
 | Documents | Paperless-ngx |
 | Game library | RomM |
@@ -64,6 +72,8 @@ and rationale. Short version:
 4. Hit a snag? Check [`docs/troubleshooting.md`](docs/troubleshooting.md) first.
 5. An alert fired? [`docs/runbooks.md`](docs/runbooks.md) has one section per alert.
 6. After phase 20, deploy with Ansible (`ansible/`) instead of `scp`.
+7. Interviewing? Study [`docs/interview-prep.md`](docs/interview-prep.md), and fill in
+   its **(fill in)** lines as you run the drills.
 
 ## Future projects
 
