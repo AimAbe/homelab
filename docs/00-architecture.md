@@ -6,13 +6,16 @@
 - Intel UHD 620 iGPU — usable for light hardware-accelerated video transcoding
   (Jellyfin), not much else
 - Internal 512 GB NVMe SSD: the OS, Docker volumes and app config, and (since
-  2026-12-28) the audiobooks in `~/media/audiobooks`
-- One external USB drive mounted at `/mnt/backup`. It holds the restic repository *and*
-  the media library: `/mnt/media` is a bind mount of `/mnt/backup/storage/media`
-  (phase 12). That makes it a single point of failure for both media and backups.
-- Storage is the current constraint: the USB drive reached 94% full in late December
-  2026, which is why audiobooks moved to the SSD. A larger drive enclosure or a small
-  NAS is under consideration; nothing is decided yet.
+  2026-12-28) the audiobooks in `~/media/audiobooks`. About 155 GB free as of
+  2026-12-29.
+- One external USB drive (a 1 TB Samsung T7) mounted at `/mnt/backup`. It holds the
+  restic repository *and* the media library: `/mnt/media` is a bind mount of
+  `/mnt/backup/storage/media` (phase 12). That makes it a single point of failure for
+  both media and backups. An alert fires if it isn't mounted (phase 17).
+- Storage: the USB drive reached 94% full in late December 2026. The Dec 28–29 cleanup
+  (hardlinked duplicate books, removed duplicate PDFs, audiobooks moved to the SSD,
+  PSP games converted to CSO) brought it down to 55%. A bigger drive box or small NAS
+  has been priced for later; nothing is bought yet. See [`status.md`](status.md).
 
 ## Decisions and rationale
 
@@ -39,7 +42,7 @@
 | Outside check | cron `scripts/heartbeat.sh` → Healthchecks.io | Alerting runs on the lab, so it went down with the SSD on 2026-12-14; an outside dead man's switch alerts when the pings stop (phase 17) |
 | Boot ordering | `ip_nonlocal_bind` + `docker.service` after `tailscaled` and `mnt-media.mount` | Without it, a reboot can leave Tailscale-bound containers stopped and media apps looking at an empty folder (phase 7, step 6) |
 | HTTPS (where required) | `tailscale serve` → RomM on `127.0.0.1:8091` | RomM's PSP emulator needs a secure page; everything else stays plain HTTP inside the tailnet (phase 21, step 9) |
-| Media automation (in review) | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent; only qBittorrent behind PIA via Gluetun | Shares Gluetun's network, so a dropped tunnel takes it offline instead of leaking; PR 26, not yet deployed |
+| Media automation (on hold) | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent; only qBittorrent behind PIA via Gluetun | Shares Gluetun's network, so a dropped tunnel takes it offline instead of leaking; PR 26, waiting for a PIA account; not deployed |
 
 ## Network / access model
 
@@ -90,6 +93,7 @@
   paperless/    → stacks/paperless/docker-compose.yml
   romm/         → stacks/romm/docker-compose.yml
   audiobookshelf/ → stacks/audiobookshelf/docker-compose.yml
+  libation/     → server only, not in this repo yet (Audible downloads)
   obsidian/     → vault clone (see phase 09)
 ```
 
