@@ -54,6 +54,9 @@ House rules, so the library stays tidy as it grows:
   inside it, in subfolders named `patch`, `translation`, `manual`, `dlc`, `hack` and so
   on. RomM shows those as tags.
 - **Compress disc images to `.chd`** (`chdman` from MAME) to save space on the drive.
+  PSP is the exception: store PSP games as `.cso` (made with `maxcso`), which the
+  in-browser PSP emulator plays. Converting the library's 46 PSP games took them from
+  39.7 GB to 30.7 GB.
 - **Organize the rest in RomM itself:** favourites, collections ("Played with the
   kids", "Finished"), and per-game notes. Those live in the database, so the folder
   layout stays simple.

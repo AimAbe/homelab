@@ -10,6 +10,12 @@ lab, not just documentation of it.
 This is the capstone of the Compose consolidation stretch. You've done each step by
 hand, so now you can read every task and know exactly what it does.
 
+> **Status (2026-12-29):** first real run done. The dry run (`--check --diff`) showed 18
+> changes and the full run made 14, with no failures, and everything came back after a
+> reboot. It surfaced two bugs, fixed before the run (PRs 30 and 31). Still to do: a
+> second run that reports `changed=0`, then the rebuild drill. `tailscale serve` for
+> RomM's HTTPS (phase 21, step 9) is still a manual step outside the playbook.
+
 ## Prerequisites
 
 - Phases 3–19 done by hand at least once

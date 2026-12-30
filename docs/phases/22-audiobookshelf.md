@@ -154,4 +154,6 @@ page in the Humble library.
 - **Restoring:** restore `~/homelab/audiobookshelf` from restic. Or, on a fresh
   install, use **Settings → Backups → Upload** with a file from `metadata/backups`.
   The books themselves aren't in restic: audiobooks are only on the internal SSD
-  (`~/media/audiobooks`), ebooks and podcasts only on the media drive.
+  (`~/media/audiobooks`), ebooks and podcasts only on the media drive. Keeping no
+  second copy of the audiobooks is a deliberate choice for now, to save space on the
+  drive.
