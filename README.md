@@ -10,9 +10,6 @@ review: phase 23 media automation (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent,
 Open issue: storage, since the USB drive reached 94% full and audiobooks moved to the SSD.
 Still ahead: k3s (phase 14, deliberately last) and the [future projects](#future-projects).
 
-Preparing for an interview? [`docs/interview-prep.md`](docs/interview-prep.md) turns this
-repo into talking points, incident stories and practice questions.
-
 This repo is both the runbook and the record of what's running on the machine: the
 phases explain how each piece was built, and changes to the lab are committed here.
 
@@ -72,8 +69,6 @@ and rationale. Short version:
 4. Hit a snag? Check [`docs/troubleshooting.md`](docs/troubleshooting.md) first.
 5. An alert fired? [`docs/runbooks.md`](docs/runbooks.md) has one section per alert.
 6. After phase 20, deploy with Ansible (`ansible/`) instead of `scp`.
-7. Interviewing? Study [`docs/interview-prep.md`](docs/interview-prep.md), and fill in
-   its **(fill in)** lines as you run the drills.
 
 ## Future projects
 
