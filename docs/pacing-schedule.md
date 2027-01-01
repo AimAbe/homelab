@@ -22,9 +22,14 @@ Kubernetes.** Spend real time operating the Compose stack before touching k3s.
 | 15 | Phase 19: Paperless-ngx | A scanned document is searchable, and shows up in `restic ls latest` |
 | 16 | Phase 21: RomM game library | `romm.homelab` loads on your phone; a game plays in the browser and its save survives a restart |
 | 16 | Phase 22: Audiobookshelf | An audiobook plays in the phone app and resumes where it left off on the laptop |
-| 16 | Phase 23: Seerr, Sonarr, Radarr, Prowlarr, qBittorrent, PIA | qBittorrent's public IP differs from the lab's; a Seerr request is imported and plays in Jellyfin |
+| 16 | Phase 23: Seerr, Sonarr, Radarr, Prowlarr; qBittorrent over PIA later | A Seerr request shows up in Sonarr or Radarr. With PIA: qBittorrent's public IP differs from the lab's, and the request plays in Jellyfin |
 | 17–20 | **Compose consolidation month(s)** — no new services. Break things on purpose and fix them *using the alerts and runbooks*, practice day-to-day `docker compose` operations, do the weekly Diun update routine, tune Grafana dashboards and alert thresholds, restore a backup as a drill. **Capstone: phase 20 — codify it all in Ansible, then do the rebuild drill** | Playbook second run reports `changed=0`; lab rebuilt from scratch with Ansible + restic |
 | 21+ | Phase 14: k3s, kubectl, Helm, kube-prometheus-stack | First `kubectl get nodes` over Tailscale |
+
+**Where things stand (2026-12-29):** weekends 1–16 are done, apart from
+the iPhone side of Obsidian sync and the Audiobookshelf phone-app check, and the lab is in the
+consolidation stretch (17–20). Ansible's first real run is done; the second `changed=0`
+run, a restore drill and the rebuild drill are still ahead. See [`status.md`](status.md).
 
 Notes:
 

@@ -1,6 +1,14 @@
 ---
 # Installs Tailscale from its official repo. Logging the machine in to your
 # tailnet (`sudo tailscale up`) stays manual — it's a one-time browser auth.
+
+# Tailscale's install script (phase 5) adds the same repo in a .list file with its key in
+# another place. apt refuses to run at all when the two disagree, so the .list goes first.
+- name: Remove the install script's apt source
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/tailscale.list
+    state: absent
+
 - name: Add Tailscale apt repository
   ansible.builtin.deb822_repository:
     name: tailscale

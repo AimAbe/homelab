@@ -32,3 +32,5 @@ ansible/.vault-password
 stacks/jellyfin/config/
 stacks/monitoring/textfile/
 stacks/monitoring/alertmanager-data/
+stacks/homelab-agent/disk-probe/
+__pycache__/

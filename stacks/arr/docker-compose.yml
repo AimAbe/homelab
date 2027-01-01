@@ -4,6 +4,9 @@
 #
 # Only the download client is behind the VPN. The others just look up metadata and
 # search, and Servarr advises against running them on a VPN.
+#
+# Gluetun and qBittorrent are in the `vpn` profile, so they're off until .env has
+# COMPOSE_PROFILES=vpn and a PIA login. Everything else runs without a .env.
 
 networks:
   proxy:
@@ -19,6 +22,7 @@ services:
     # Pinned: `latest` follows the development branch, where v4 changes settings.
     image: qmcgaw/gluetun:v3.41.3
     container_name: gluetun
+    profiles: [vpn]
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -28,8 +32,10 @@ services:
       TZ: America/New_York
       VPN_SERVICE_PROVIDER: private internet access
       VPN_TYPE: openvpn   # Gluetun has no built-in WireGuard support for PIA
-      OPENVPN_USER: ${PIA_USER:?set PIA_USER in .env}
-      OPENVPN_PASSWORD: ${PIA_PASSWORD:?set PIA_PASSWORD in .env}
+      # Not `:?`: Compose checks these even when the profile is off. If they're empty,
+      # Gluetun logs an error and qBittorrent never starts.
+      OPENVPN_USER: ${PIA_USER:-}
+      OPENVPN_PASSWORD: ${PIA_PASSWORD:-}
       SERVER_REGIONS: ${PIA_REGION:-US East}
     volumes:
       - gluetun-data:/gluetun
@@ -48,6 +54,7 @@ services:
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
     container_name: qbittorrent
+    profiles: [vpn]
     restart: unless-stopped
     # No network of its own: if the VPN is down, qBittorrent is offline, never direct.
     network_mode: "service:gluetun"

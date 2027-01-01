@@ -54,6 +54,9 @@ House rules, so the library stays tidy as it grows:
   inside it, in subfolders named `patch`, `translation`, `manual`, `dlc`, `hack` and so
   on. RomM shows those as tags.
 - **Compress disc images to `.chd`** (`chdman` from MAME) to save space on the drive.
+  PSP is the exception: store PSP games as `.cso` (made with `maxcso`), which the
+  in-browser PSP emulator plays. Converting the library's 46 PSP games took them from
+  39.7 GB to 30.7 GB.
 - **Organize the rest in RomM itself:** favourites, collections ("Played with the
   kids", "Finished"), and per-game notes. Those live in the database, so the folder
   layout stays simple.
@@ -93,6 +96,16 @@ House rules, so the library stays tidy as it grows:
 8. The backup script (`scripts/restic-backup.sh`) already dumps RomM's database before
    each backup once `~/homelab/romm` exists. Test the dump by hand once:
    `docker compose exec -T romm-db sh -c 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" --single-transaction romm > /dump/romm.sql'`
+9. HTTPS, needed for PSP in the browser. Its emulator uses threads, which browsers only
+   allow on secure pages. In the Tailscale admin console, under **DNS**, enable **HTTPS
+   Certificates** (this puts the machine's name in a public certificate log). Then, on
+   the lab:
+   ```
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:8091
+   ```
+   RomM is now also at `https://homelab.<your-tailnet>.ts.net`, for devices on your
+   tailnet only. The setting survives reboots, but a rebuilt lab needs it again: Ansible
+   doesn't set it. To undo it: `sudo tailscale serve --https=443 off`.
 
 ## Backups
 
@@ -112,6 +125,7 @@ House rules, so the library stays tidy as it grows:
 - A scan finds every console folder, and most games show box art
 - A game plays in the browser, and its save is still there after
   `docker compose restart romm`
+- `https://homelab.<your-tailnet>.ts.net` loads RomM, and a PSP game plays there
 - After a backup run, `restic ls latest | grep romm.sql` lists the dump
 
 ## Troubleshooting
@@ -129,3 +143,5 @@ House rules, so the library stays tidy as it grows:
   after adding them. Hasheous alone matches games but brings little art.
 - **A game won't play in the browser:** not every system has an in-browser core, and
   PlayStation needs its BIOS in `bios/ps/`.
+- **A PSP game says it needs HTTPS:** open RomM at its `https://` address (step 9), not
+  `http://romm.homelab`.

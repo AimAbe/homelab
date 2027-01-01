@@ -4,8 +4,14 @@ A headless home lab built on a repurposed ThinkPad T480, accessible remotely ove
 Tailscale via CLI and web UIs — no port forwarding, nothing exposed to the open
 internet.
 
-**Status:** most of the lab is up and running. Still ahead: k3s (phase 14, deliberately
-last) and the [future projects](#future-projects).
+**Status (2026-12-29):** phases 0–13 and 15–22 are running: 26 containers, all of
+which came back by themselves after a test reboot. Ansible (phase 20) has had its first
+real run; the second `changed=0` run and the rebuild drill are still to do. Phase 23
+media automation is ready to deploy without its downloader, which waits for a PIA
+account. Storage is under control again: a cleanup took the USB drive from
+94% to 55% full. Still ahead: k3s (phase 14, deliberately last) and the
+[future projects](#future-projects). Details, risks and open items:
+[`docs/status.md`](docs/status.md).
 
 This repo is both the runbook and the record of what's running on the machine: the
 phases explain how each piece was built, and changes to the lab are committed here.
@@ -23,7 +29,8 @@ phases explain how each piece was built, and changes to the lab are committed he
 - Alerting to my phone (Alertmanager + ntfy) and image update notices (Diun)
 - A searchable document archive (Paperless-ngx)
 - An organized game ROM library with in-browser play (RomM)
-- Automated show and movie library management (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent over PIA)
+- Audiobooks, podcasts and ebooks with synced progress (Audiobookshelf)
+- Show and movie requests and library management (Seerr, Sonarr, Radarr, Prowlarr)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -40,17 +47,18 @@ and rationale. Short version:
 | Observability | Prometheus, Grafana, node_exporter, cAdvisor, Loki |
 | Obsidian sync | Gitea + Obsidian Git plugin |
 | Media | Jellyfin |
-| Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent (through PIA via Gluetun) |
-| Books | Audiobookshelf (audiobooks, podcasts, ebooks) |
+| Books | Audiobookshelf (audiobooks on the SSD; podcasts and ebooks on the USB drive) |
 | Dev environment | tmux + neovim over SSH, plus code-server |
-| Backups | restic → external USB drive |
+| Backups | restic → external USB drive (nightly, 03:30) |
 | Internal DNS | AdGuard Home (`*.homelab` on every Tailscale device) |
 | Dashboard | Homepage |
 | Alerting | Prometheus rules → Alertmanager → ntfy (phone), with runbooks |
+| Outside check | cron heartbeat → Healthchecks.io, for when the lab itself is down |
 | Update notices | Diun → ntfy |
 | Documents | Paperless-ngx |
-| Game library | RomM |
+| Game library | RomM (in-browser play; HTTPS via `tailscale serve` for PSP) |
 | Config management | Ansible (`ansible/`) |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr; qBittorrent via PIA is off until there's an account |
 | Kubernetes | k3s (after a month+ of Compose-only operation) |
 
 ## How to use this repo
@@ -63,9 +71,11 @@ and rationale. Short version:
    rather than rushing — especially don't jump to k3s (phase 14) early.
 3. Compose stacks referenced by the phase docs live in `stacks/<name>/docker-compose.yml`
    — copy each to the lab machine (e.g. `~/homelab/<name>/`) when you reach that phase.
-4. Hit a snag? Check [`docs/troubleshooting.md`](docs/troubleshooting.md) first.
-5. An alert fired? [`docs/runbooks.md`](docs/runbooks.md) has one section per alert.
-6. After phase 20, deploy with Ansible (`ansible/`) instead of `scp`.
+4. Want to know what's actually running? [`docs/status.md`](docs/status.md) is kept
+   up to date with the server.
+5. Hit a snag? Check [`docs/troubleshooting.md`](docs/troubleshooting.md) first.
+6. An alert fired? [`docs/runbooks.md`](docs/runbooks.md) has one section per alert.
+7. After phase 20, deploy with Ansible (`ansible/`) instead of `scp`.
 
 ## Future projects
 

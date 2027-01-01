@@ -10,6 +10,12 @@ lab, not just documentation of it.
 This is the capstone of the Compose consolidation stretch. You've done each step by
 hand, so now you can read every task and know exactly what it does.
 
+> **Status (2026-12-29):** first real run done. The dry run (`--check --diff`) showed 18
+> changes and the full run made 14, with no failures, and everything came back after a
+> reboot. It surfaced two bugs, fixed before the run (PRs 30 and 31). Still to do: a
+> second run that reports `changed=0`, then the rebuild drill. `tailscale serve` for
+> RomM's HTTPS (phase 21, step 9) is still a manual step outside the playbook.
+
 ## Prerequisites
 
 - Phases 3–19 done by hand at least once
@@ -28,10 +34,13 @@ hand, so now you can read every task and know exactly what it does.
 | `tailscale` | Phase 5 | Package only. `sudo tailscale up` login stays manual |
 | `firewall` | Phase 6 | UFW defaults, `tailscale0`, LAN SSH fallback |
 | `docker` | Phase 7 | Official Docker repo, Compose plugin, docker group |
-| `stacks` | Phases 8–19 | Creates shared networks, checks secrets exist, copies `stacks/`, `docker compose up` |
+| `storage` | Phases 10, 12 | Mounts the external drive and `/mnt/media`. Never formats. Skipped until `backup_drive_uuid` is set |
+| `stacks` | Phases 8–13, 15–19, 21–22 | Sets `TS_IP`, checks the media mount and secrets, creates shared networks, copies `stacks/`, `docker compose up`, restarts monitoring, Loki and ntfy if their files changed |
+| `backup` | Phases 10, 17 | restic script and nightly timer, heartbeat script and cron line. Each schedule needs its secret file first |
 
 Left manual on purpose: BIOS and OS install, SSH key creation, Tailscale login, restic
-repo init, and creating secret files (`.env`, auth files). Secrets never go in git.
+repo init, formatting drives, and creating secret files (`.env`, auth files,
+`~/.restic-password`, `~/.heartbeat-url`). Secrets never go in git.
 
 ## Steps
 
@@ -39,6 +48,7 @@ repo init, and creating secret files (`.env`, auth files). Secrets never go in g
    - `lab_user`: your Debian username on the lab
    - `lan_subnet`: your real LAN subnet (same as phase 6)
    - `homelab_stacks`: comment out anything you haven't deployed
+   - `backup_drive_uuid`: leave empty on the lab you built by hand; set it for a rebuild
 2. Test connectivity:
    ```
    cd ansible
@@ -51,8 +61,10 @@ repo init, and creating secret files (`.env`, auth files). Secrets never go in g
    On a machine you built by hand, this should show very few changes. Each change is
    either drift (something you did by hand differently) or a gap in the playbook.
    Investigate each one before running for real.
-4. Apply:
+4. Apply. On a lab that's already running, do the `docker` tag first: it lets containers
+   start before Tailscale has its IP, and the full run may upgrade both at once.
    ```
+   ansible-playbook site.yml --tags docker --ask-become-pass
    ansible-playbook site.yml --ask-become-pass
    ```
 5. Run it again. The second run should report **`changed=0`**. That's idempotency, and
