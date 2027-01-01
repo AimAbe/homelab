@@ -65,6 +65,8 @@ homelab_stacks:
     dirs: [config]
   - name: audiobookshelf
     dirs: [config, metadata]
+  - name: arr   # .env is optional: only the downloader needs it (phase 23, part 2)
+    dirs: [sonarr, radarr, prowlarr, qbittorrent, seerr]
   - name: portainer-dozzle
     dir: portainer
   - name: code-server

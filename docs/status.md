@@ -37,7 +37,7 @@ stays a true record of what's running.
 | 20 | Ansible | First real run on 2026-12-29: dry run and full run, 0 failures. Still to do: a second run that reports `changed=0`, then the rebuild drill |
 | 21 | RomM | Done. 2,840 games, none missing. PSP games stored as CSO; PSP plays in the browser over HTTPS (`tailscale serve`) |
 | 22 | Audiobookshelf | Done. Audiobooks on the SSD; Humble Bundle ebooks and Audible audiobooks imported |
-| 23 | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA | On hold (PR 26), waiting for a PIA account |
+| 23 | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA | Ready to deploy (PR 26) without qBittorrent and Gluetun, which wait for a PIA account |
 
 ## What changed in the Dec 28–29 cleanup
 
@@ -84,6 +84,6 @@ stays a true record of what's running.
 6. Use Audiobookshelf's **Match** on the books still missing covers after the Humble
    import.
 7. Commit the Libation setup (without credentials) and the health check script.
-8. PR 26 when a PIA account exists. Seerr, Sonarr, Radarr and Prowlarr could go in first
-   with qBittorrent and Gluetun behind a Compose profile that's off by default.
+8. Deploy phase 23 (PR 26) without the downloader, then turn on the `vpn` profile when a
+   PIA account exists (phase 23, part 2).
 9. Decide the Kubernetes approach, then phase 14.

@@ -111,6 +111,8 @@ BACKUP_PATHS=(
   # Phase 22. Books on the media drive aren't backed up either; config/ (users,
   # progress) and metadata/backups (ABS's own nightly DB backup) are.
   "$HOME/homelab/audiobookshelf"
+  # Phase 23. Sonarr, Radarr and Prowlarr also keep their own scheduled backups in Backups/.
+  "$HOME/homelab/arr"
 )
 
 EXISTING_PATHS=()
@@ -130,6 +132,10 @@ EXCLUDES=(
   --exclude "*/romm/redis-data"      # task cache, regenerable
   --exclude "*/audiobookshelf/metadata/cache"  # resized covers etc., regenerable
   --exclude "*/audiobookshelf/metadata/logs"
+  --exclude "*/arr/*/logs"
+  --exclude "*/arr/qbittorrent/qBittorrent/logs"
+  --exclude "*/arr/seerr/cache"      # images, re-downloaded
+  --exclude "*/arr/*/MediaCover"     # posters, re-downloaded
 )
 
 # --json --quiet prints a single summary line, kept for the metrics below.

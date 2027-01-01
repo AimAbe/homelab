@@ -6,9 +6,9 @@ internet.
 
 **Status (2026-12-29):** phases 0–13 and 15–22 are running: 26 containers, all of
 which came back by themselves after a test reboot. Ansible (phase 20) has had its first
-real run; the second `changed=0` run and the rebuild drill are still to do. On hold:
-phase 23 media automation (Seerr, Sonarr, Radarr, Prowlarr, qBittorrent, PR 26) until
-there's a PIA account. Storage is under control again: a cleanup took the USB drive from
+real run; the second `changed=0` run and the rebuild drill are still to do. Phase 23
+media automation is ready to deploy without its downloader, which waits for a PIA
+account. Storage is under control again: a cleanup took the USB drive from
 94% to 55% full. Still ahead: k3s (phase 14, deliberately last) and the
 [future projects](#future-projects). Details, risks and open items:
 [`docs/status.md`](docs/status.md).
@@ -30,6 +30,7 @@ phases explain how each piece was built, and changes to the lab are committed he
 - A searchable document archive (Paperless-ngx)
 - An organized game ROM library with in-browser play (RomM)
 - Audiobooks, podcasts and ebooks with synced progress (Audiobookshelf)
+- Show and movie requests and library management (Seerr, Sonarr, Radarr, Prowlarr)
 - Infrastructure as code (Ansible)
 
 ## Architecture at a glance
@@ -57,13 +58,13 @@ and rationale. Short version:
 | Documents | Paperless-ngx |
 | Game library | RomM (in-browser play; HTTPS via `tailscale serve` for PSP) |
 | Config management | Ansible (`ansible/`) |
-| Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA (on hold, PR 26) |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr; qBittorrent via PIA is off until there's an account |
 | Kubernetes | k3s (after a month+ of Compose-only operation) |
 
 ## How to use this repo
 
 1. Work through `docs/phases/` in the order given by the pacing schedule (phases
-   15–22 were added later, so they come *before* k3s even though they're numbered
+   15–23 were added later, so they come *before* k3s even though they're numbered
    after it). Each phase is Goal → Prerequisites → Steps → Verification →
    Troubleshooting.
 2. Follow the suggested cadence in [`docs/pacing-schedule.md`](docs/pacing-schedule.md)
