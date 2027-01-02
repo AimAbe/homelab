@@ -48,7 +48,7 @@ part 2.
    scp stacks/arr/docker-compose.yml stacks/arr/.env.example homelab:~/homelab/arr/
    ssh homelab
    cd ~/homelab/arr && docker compose up -d
-   docker compose ps      # four containers: seerr, sonarr, radarr, prowlarr
+   docker compose ps      # five containers: seerr, sonarr, radarr, prowlarr, flaresolverr
    ```
 3. **Sonarr**, at `http://sonarr.homelab`. Create the login it asks for, then in
    **Settings → Media Management** add the root folder `/media/shows`. Under advanced
@@ -60,6 +60,10 @@ part 2.
      `http://prowlarr:9696`, and the app servers are `http://sonarr:8989` and
      `http://radarr:7878`. Each API key is in that app's **Settings → General**. Prowlarr
      then copies its indexers into both.
+   - *Only if an indexer's test fails with a Cloudflare error*: in **Settings →
+     Indexers**, add a **FlareSolverr** proxy with host `http://flaresolverr:8191/` and
+     the tag `flaresolverr`, then put the same tag on that indexer. Without a matching tag
+     it isn't used. It doesn't always work; if the test still fails, pick another indexer.
 6. **Seerr**, at `http://requests.homelab`. Do this after Sonarr and Radarr have root
    folders:
    - Choose Jellyfin, with host `jellyfin` and port `8096`, and sign in with your
@@ -141,7 +145,7 @@ alert fires at 15% free: pause qBittorrent when it does.
 
 Part 1:
 
-- `docker compose ps` shows four containers running, with `seerr` as `healthy`.
+- `docker compose ps` shows five containers running, with `seerr` as `healthy`.
 - Prowlarr's **Test** passes for both Sonarr and Radarr, and its indexers show up in both.
 - A request made in Seerr shows up in Sonarr or Radarr.
 - After the next backup, `restic ls latest | grep arr/sonarr/sonarr.db` lists the
@@ -150,7 +154,7 @@ Part 1:
 Part 2:
 
 - The two addresses in step 2 are different.
-- `docker compose ps` shows six containers, with `gluetun` as `healthy`.
+- `docker compose ps` shows seven containers, with `gluetun` as `healthy`.
 - **Test** passes on the qBittorrent entry in both Sonarr and Radarr.
 - A request downloads, is imported, and plays in Jellyfin.
 - After `docker stop gluetun`, `docker exec qbittorrent curl -m 5 https://api.ipify.org`

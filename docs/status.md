@@ -9,7 +9,7 @@ running.
 
 | | Now |
 |---|---|
-| Containers | 32 running. The 26 from before phase 23 came back by themselves after the 2026-12-29 reboot; the six new ones haven't been through a reboot yet |
+| Containers | 33 running. The 26 from before phase 23 came back by themselves after the 2026-12-29 reboot; the seven new ones haven't been through a reboot yet |
 | Internal SSD (`/`) | 64% used, about 153 GB free |
 | USB drive (Samsung T7, 1 TB, `/mnt/backup`) | 51% used, about 458 GB free (was 94% on 2026-12-28) |
 | Backups | restic nightly at 03:30; new script ran by hand on 2026-12-29 with no errors, 13 snapshots |
@@ -38,7 +38,7 @@ running.
 | 20 | Ansible | First real run on 2026-12-29: dry run and full run, 0 failures. Still to do: a second run that reports `changed=0`, then the rebuild drill |
 | 21 | RomM | Done. 2,840 games, none missing. PSP games stored as CSO; PSP plays in the browser over HTTPS (`tailscale serve`) |
 | 22 | Audiobookshelf | Done. Audiobooks on the SSD; Humble Bundle ebooks and Audible audiobooks imported |
-| 23 | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA | Running since 2027-01-01, downloader included. All app connections pass, and qBittorrent goes offline when the VPN stops. Still to do: a first request from Seerr through to Jellyfin |
+| 23 | Seerr, Sonarr, Radarr, Prowlarr (with FlareSolverr), qBittorrent via PIA | Running since 2027-01-01, downloader included. All app connections pass, and qBittorrent goes offline when the VPN stops. Still to do: a first request from Seerr through to Jellyfin |
 
 ## What changed in the Dec 28–29 cleanup
 

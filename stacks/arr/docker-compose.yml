@@ -93,6 +93,18 @@ services:
       - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.homelab`)"
       - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
 
+  flaresolverr:
+    # Gets Prowlarr past Cloudflare's browser check, only for indexers tagged for it. No
+    # login of its own, so it has no Traefik route or port: only the proxy network sees it.
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    environment:
+      TZ: America/New_York
+      LOG_LEVEL: info
+    networks:
+      - proxy
+
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr

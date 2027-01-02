@@ -93,7 +93,7 @@
   diun/         → stacks/diun/docker-compose.yml
   paperless/    → stacks/paperless/docker-compose.yml
   romm/         → stacks/romm/docker-compose.yml
-  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, Prowlarr; qBittorrent + Gluetun with the `vpn` profile)
+  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr; qBittorrent + Gluetun with the `vpn` profile)
   audiobookshelf/ → stacks/audiobookshelf/docker-compose.yml
   libation/     → server only, not in this repo yet (Audible downloads)
   obsidian/     → vault clone (see phase 09)

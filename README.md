@@ -4,7 +4,7 @@ A headless home lab built on a repurposed ThinkPad T480, accessible remotely ove
 Tailscale via CLI and web UIs — no port forwarding, nothing exposed to the open
 internet.
 
-**Status (2027-01-01):** phases 0–13 and 15–23 are running, in 32
+**Status (2027-01-01):** phases 0–13 and 15–23 are running, in 33
 containers. Ansible (phase 20) has had its first real run; the second `changed=0` run and the rebuild drill are still to do. Phase 23
 media automation is connected end to end, with its downloader behind PIA, and needs a
 first test request. Storage is under control again: a cleanup took the USB drive from
