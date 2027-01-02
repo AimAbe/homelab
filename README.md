@@ -4,12 +4,11 @@ A headless home lab built on a repurposed ThinkPad T480, accessible remotely ove
 Tailscale via CLI and web UIs — no port forwarding, nothing exposed to the open
 internet.
 
-**Status (2026-12-29):** phases 0–13 and 15–22 are running: 26 containers, all of
-which came back by themselves after a test reboot. Ansible (phase 20) has had its first
-real run; the second `changed=0` run and the rebuild drill are still to do. Phase 23
-media automation is ready to deploy without its downloader, which waits for a PIA
-account. Storage is under control again: a cleanup took the USB drive from
-94% to 55% full. Still ahead: k3s (phase 14, deliberately last) and the
+**Status (2027-01-01):** phases 0–13 and 15–23 are running, in 33
+containers. Ansible (phase 20) has had its first real run; the second `changed=0` run and the rebuild drill are still to do. Phase 23
+media automation is connected end to end, with its downloader behind PIA, and needs a
+first test request. Storage is under control again: a cleanup took the USB drive from
+94% to 51% full. Still ahead: k3s (phase 14, deliberately last) and the
 [future projects](#future-projects). Details, risks and open items:
 [`docs/status.md`](docs/status.md).
 
@@ -58,7 +57,7 @@ and rationale. Short version:
 | Documents | Paperless-ngx |
 | Game library | RomM (in-browser play; HTTPS via `tailscale serve` for PSP) |
 | Config management | Ansible (`ansible/`) |
-| Media automation | Seerr, Sonarr, Radarr, Prowlarr; qBittorrent via PIA is off until there's an account |
+| Media automation | Seerr, Sonarr, Radarr, Prowlarr; qBittorrent via PIA (Gluetun) |
 | Kubernetes | k3s (after a month+ of Compose-only operation) |
 
 ## How to use this repo

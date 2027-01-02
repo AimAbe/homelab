@@ -38,7 +38,7 @@
 | Documents | Paperless-ngx | OCR + full-text search for household paperwork; trimmed (no Tika/Gotenberg) for 16 GB RAM |
 | Game library | RomM | Scans a folder-per-console ROM library, adds box art and metadata, plays older systems in the browser, and keeps saves on the lab; a second database-backed app after Paperless |
 | Media automation | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent | One page for requests; files shows and movies into Jellyfin's libraries under consistent names |
-| VPN egress | Gluetun → PIA | Only qBittorrent uses it, by sharing Gluetun's network, so a dropped tunnel takes it offline instead of leaking; the others stay direct, as Servarr advises. Both sit behind the `vpn` Compose profile, off until there's a PIA account |
+| VPN egress | Gluetun → PIA | Only qBittorrent uses it, by sharing Gluetun's network, so a dropped tunnel takes it offline instead of leaking; the others stay direct, as Servarr advises. Both sit behind the `vpn` Compose profile, so the rest runs without a PIA account |
 | Config management | Ansible | Agentless (just SSH), readable YAML, the most common IaC tool for configuring hosts |
 | Docker API access | docker-socket-proxy for read-mostly tools | Homepage/Diun only get the API calls they need, instead of full root-equivalent access via `docker.sock`; the homelab agent gets two proxies, one read-only and one that can only stop/restart/kill, so it can never create containers |
 | Outside check | cron `scripts/heartbeat.sh` → Healthchecks.io | Alerting runs on the lab, so it went down with the SSD on 2026-12-14; an outside dead man's switch alerts when the pings stop (phase 17) |
@@ -93,7 +93,7 @@
   diun/         → stacks/diun/docker-compose.yml
   paperless/    → stacks/paperless/docker-compose.yml
   romm/         → stacks/romm/docker-compose.yml
-  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, Prowlarr; qBittorrent + Gluetun off by default)
+  arr/          → stacks/arr/docker-compose.yml (Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr; qBittorrent + Gluetun with the `vpn` profile)
   audiobookshelf/ → stacks/audiobookshelf/docker-compose.yml
   libation/     → server only, not in this repo yet (Audible downloads)
   obsidian/     → vault clone (see phase 09)

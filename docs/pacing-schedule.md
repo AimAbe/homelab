@@ -26,8 +26,8 @@ Kubernetes.** Spend real time operating the Compose stack before touching k3s.
 | 17–20 | **Compose consolidation month(s)** — no new services. Break things on purpose and fix them *using the alerts and runbooks*, practice day-to-day `docker compose` operations, do the weekly Diun update routine, tune Grafana dashboards and alert thresholds, restore a backup as a drill. **Capstone: phase 20 — codify it all in Ansible, then do the rebuild drill** | Playbook second run reports `changed=0`; lab rebuilt from scratch with Ansible + restic |
 | 21+ | Phase 14: k3s, kubectl, Helm, kube-prometheus-stack | First `kubectl get nodes` over Tailscale |
 
-**Where things stand (2026-12-29):** weekends 1–16 are done, apart from
-the iPhone side of Obsidian sync and the Audiobookshelf phone-app check, and the lab is in the
+**Where things stand (2027-01-01):** weekends 1–16 are done, apart from the iPhone side
+of Obsidian sync and a first test request in phase 23, and the lab is in the
 consolidation stretch (17–20). Ansible's first real run is done; the second `changed=0`
 run, a restore drill and the rebuild drill are still ahead. See [`status.md`](status.md).
 
