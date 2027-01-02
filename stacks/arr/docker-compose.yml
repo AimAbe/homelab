@@ -14,7 +14,7 @@ networks:
     name: proxy
 
 volumes:
-  gluetun-data:   # server list cache, regenerable. Gluetun writes it as root, so a
+  gluetun-data:   # PIA server list, regenerable (phase 23, part 2, step 2). Gluetun writes it as root, so a
                   # bind mount here would be unreadable to the nightly backup.
 
 services:
@@ -37,6 +37,10 @@ services:
       OPENVPN_USER: ${PIA_USER:-}
       OPENVPN_PASSWORD: ${PIA_PASSWORD:-}
       SERVER_REGIONS: ${PIA_REGION:-US East}
+      # Off by default, and PIA replaces its servers, so the list built into the image
+      # goes stale. Runs after each 24 h of uptime, through the VPN, so it can't fix a
+      # list that's already too old to connect. For that, see phase 23.
+      UPDATER_PERIOD: 24h
     volumes:
       - gluetun-data:/gluetun
     networks:

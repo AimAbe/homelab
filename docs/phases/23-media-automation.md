@@ -89,14 +89,18 @@ requests just wait. That's expected.
    cd ~/homelab/arr
    cp .env.example .env && chmod 600 .env && vim .env
    ```
-2. Start the VPN alone, and check it before anything uses it:
+2. Refresh the PIA server list, then start the VPN alone and check it before anything
+   uses it. The list built into the image can be months old, with addresses PIA no longer
+   uses:
    ```
+   docker compose run --rm --no-deps gluetun update -enduser -providers "private internet access"
    docker compose up -d gluetun
    docker compose ps gluetun      # wait for "healthy"
    curl -s https://api.ipify.org; echo
    docker run --rm --network=container:gluetun alpine wget -qO- https://api.ipify.org; echo
    ```
-   The two addresses must be **different**. If they match, stop here.
+   The two addresses must be **different**. If they match, stop here. From then on,
+   Gluetun refreshes the list itself after every 24 hours of uptime (`UPDATER_PERIOD`).
 3. Start the rest: `docker compose up -d`
 4. **qBittorrent**, at `http://qbittorrent.homelab`. The user is `admin`, and the first
    password is in the log: `docker compose logs qbittorrent | grep -i password`. In
@@ -150,7 +154,8 @@ Part 2:
 - **Test** passes on the qBittorrent entry in both Sonarr and Radarr.
 - A request downloads, is imported, and plays in Jellyfin.
 - After `docker stop gluetun`, `docker exec qbittorrent curl -m 5 https://api.ipify.org`
-  fails. Bring it back with `docker compose up -d`.
+  fails. Bring it back with `docker compose up -d`, then run the same `curl` again. If it
+  still fails, see "qBittorrent lost its network" below.
 
 ## Troubleshooting
 
@@ -158,10 +163,21 @@ Part 2:
   missing from `~/homelab/arr/.env`.
 - **`gluetun` never becomes healthy:** `docker compose logs gluetun`. `AUTH_FAILED` means
   a wrong PIA login. A region error is followed by the valid names.
+- **`gluetun` logs `TLS key negotiation failed to occur within 60 seconds`:** most likely
+  its server list is out of date. The automatic refresh goes through the VPN, so it can't
+  help here. Refresh the list by hand over the normal connection, then restart:
+  ```
+  cd ~/homelab/arr
+  docker compose run --rm --no-deps gluetun update -enduser -providers "private internet access"
+  docker compose restart gluetun
+  ```
 - **`qbittorrent.homelab` gives a 404 while Sonarr works:** the VPN is down. Traefik drops the
   route while Gluetun is unhealthy. Check its log.
-- **qBittorrent lost its network after Gluetun was updated:** it's still attached to the old
-  container. `docker compose up -d --force-recreate qbittorrent`.
+- **qBittorrent lost its network after Gluetun restarted or was updated:** it's still
+  attached to Gluetun's old network. This can also follow a reboot, or a `docker compose up`
+  that ends with `dependency failed to start: container gluetun is unhealthy`. Nothing
+  leaks; downloads just stop. Wait for `gluetun` to be `healthy`, then run
+  `docker compose up -d --force-recreate qbittorrent`. Settings and login are kept.
 - **Downloads finish but aren't imported, or "path does not exist":** qBittorrent's save
   path isn't `/media/downloads` (part 2, step 4).
 - **Imports use double the space:** hardlinks aren't working. The drive needs a Linux

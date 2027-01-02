@@ -1,16 +1,17 @@
 # Where the Lab Stands
 
-**Last checked: 2026-12-29**, after the Ansible run and reboot that morning. The checks
-were run on the server over SSH. Update this page whenever the lab changes, so the repo
-stays a true record of what's running.
+**Last checked: 2027-01-01**, after phase 23 was set up. Backups, alerts and updates were
+last checked on 2026-12-29. The checks were run on the server over SSH.
+Update this page whenever the lab changes, so the repo stays a true record of what's
+running.
 
 ## At a glance
 
 | | Now |
 |---|---|
-| Containers | 26 running, all came back by themselves after the 2026-12-29 reboot |
-| Internal SSD (`/`) | 64% used, about 155 GB free |
-| USB drive (Samsung T7, 1 TB, `/mnt/backup`) | 55% used, about 420 GB free (was 94% on 2026-12-28) |
+| Containers | 32 running. The 26 from before phase 23 came back by themselves after the 2026-12-29 reboot; the six new ones haven't been through a reboot yet |
+| Internal SSD (`/`) | 64% used, about 153 GB free |
+| USB drive (Samsung T7, 1 TB, `/mnt/backup`) | 51% used, about 458 GB free (was 94% on 2026-12-28) |
 | Backups | restic nightly at 03:30; new script ran by hand on 2026-12-29 with no errors, 13 snapshots |
 | Alerts | none active; the USB-drive-not-mounted rule is loaded |
 | Outside check | Healthchecks.io heartbeat (phase 17) |
@@ -37,7 +38,7 @@ stays a true record of what's running.
 | 20 | Ansible | First real run on 2026-12-29: dry run and full run, 0 failures. Still to do: a second run that reports `changed=0`, then the rebuild drill |
 | 21 | RomM | Done. 2,840 games, none missing. PSP games stored as CSO; PSP plays in the browser over HTTPS (`tailscale serve`) |
 | 22 | Audiobookshelf | Done. Audiobooks on the SSD; Humble Bundle ebooks and Audible audiobooks imported |
-| 23 | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA | Ready to deploy (PR 26) without qBittorrent and Gluetun, which wait for a PIA account |
+| 23 | Seerr, Sonarr, Radarr, Prowlarr, qBittorrent via PIA | Running since 2027-01-01, downloader included. All app connections pass, and qBittorrent goes offline when the VPN stops. Still to do: a first request from Seerr through to Jellyfin |
 
 ## What changed in the Dec 28–29 cleanup
 
@@ -58,6 +59,9 @@ stays a true record of what's running.
 
 ## Known risks
 
+- **qBittorrent may not reconnect after Gluetun restarts**, including after a reboot. It
+  fails safely (offline, no leak), but downloads stop until it's recreated. See phase 23,
+  Troubleshooting.
 - **One USB drive holds both the media and the backup repository.** Losing it loses
   both. A bigger drive box or small NAS has been priced; nothing is bought yet.
 - **Audiobooks have no second copy.** They live only on the SSD, by choice, since a
@@ -77,13 +81,12 @@ stays a true record of what's running.
 
 1. Run the Ansible playbook a second time and confirm `changed=0`.
 2. Practice a restic restore, then do the Ansible rebuild drill.
-3. Test the Audiobookshelf phone app: a book should resume where the laptop left off.
-4. Retry Obsidian sync on the iPhone. Tailscale HTTPS certificates are now on, which may
+3. Retry Obsidian sync on the iPhone. Tailscale HTTPS certificates are now on, which may
    fix it.
-5. Add the remaining 37 PSP games, which were skipped while the drive was full.
-6. Use Audiobookshelf's **Match** on the books still missing covers after the Humble
+4. Add the remaining 37 PSP games, which were skipped while the drive was full.
+5. Use Audiobookshelf's **Match** on the books still missing covers after the Humble
    import.
-7. Commit the Libation setup (without credentials) and the health check script.
-8. Deploy phase 23 (PR 26) without the downloader, then turn on the `vpn` profile when a
-   PIA account exists (phase 23, part 2).
-9. Decide the Kubernetes approach, then phase 14.
+6. Commit the Libation setup (without credentials) and the health check script.
+7. Finish phase 23: make a test request and check it plays in Jellyfin, turn on the
+   qBittorrent Homepage tile (part 2, step 6), and check the stack after a reboot.
+8. Decide the Kubernetes approach, then phase 14.
